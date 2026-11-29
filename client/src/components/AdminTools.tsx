@@ -77,6 +77,7 @@ export default function AdminTools({ data, toast }: Props) {
   const headRowRef = useRef<HTMLTableCellElement>(null);
   const bodyRowRef = useRef<HTMLTableRowElement>(null);
   const [boxH, setBoxH] = useState(0);
+  const [boxW, setBoxW] = useState(0);
   const [headH, setHeadH] = useState(34);
   const [rowH, setRowH] = useState(36);
   const wide = useWideScreen();
@@ -86,6 +87,7 @@ export default function AdminTools({ data, toast }: Props) {
     if (!el) return;
     const sync = () => {
       setBoxH(el.clientHeight);
+      setBoxW(el.clientWidth);
       const h = headRowRef.current?.offsetHeight;
       const r = bodyRowRef.current?.offsetHeight;
       if (h) setHeadH(h);
@@ -102,7 +104,16 @@ export default function AdminTools({ data, toast }: Props) {
     !wide || boxH <= 0
       ? Math.max(displayRows.length, 1)
       : Math.max(1, Math.floor((boxH - headH - 2) / Math.max(rowH, 1)));
-  const colCount = Math.max(1, Math.ceil(displayRows.length / rowCap));
+  // Also cap the split by width: in a half-size desktop window the height still
+  // allows several columns, which squeezes the tables until they overlap.
+  const MIN_COL_W = 400;
+  const COL_GAP = 12;
+  const widthCols =
+    boxW > 0 ? Math.max(1, Math.floor((boxW + COL_GAP) / (MIN_COL_W + COL_GAP))) : 1;
+  const colCount = Math.max(
+    1,
+    Math.min(Math.ceil(displayRows.length / rowCap), widthCols),
+  );
   const perCol = Math.max(1, Math.ceil(displayRows.length / colCount));
   const chunks = useMemo(() => {
     if (displayRows.length === 0) return [[]] as DistributionBand[][];
