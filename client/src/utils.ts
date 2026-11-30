@@ -150,7 +150,7 @@ export function isCpLabel(label: string): boolean {
   return label.trim().toUpperCase() === 'CP';
 }
 
-export const MEMBER_READONLY = new Set(['CP', 'ROLE', 'STATUS']);
+export const MEMBER_READONLY = new Set(['CP', 'ROLE', 'STATUS', 'SUB WEAPON (HERO)', 'SUB WEAPON (LEGEND)']);
 
 export const MEMBER_ALWAYS_EDITABLE = new Set(['COUNTRY', 'NATION', 'NICKNAME', 'NOTES']);
 
@@ -166,6 +166,8 @@ export const COMPLETION_EXCLUDED = new Set([
   'AVATAR',
   'AVATAR URL',
   'PFP',
+  'SUB WEAPON (HERO)',
+  'SUB WEAPON (LEGEND)',
 ]);
 
 export interface ProfileColumn {

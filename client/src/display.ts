@@ -39,6 +39,8 @@ export const COL_KEYS: Record<string, string> = {
   'GOLDBLOOD CLOAK+5': 'col.goldBloodCloak5',
   'MAIN WEAPON': 'col.mainWeapon',
   'SUB WEAPON': 'col.subWeapon',
+  'SUB WEAPON (hero)': 'col.subWeaponHero',
+  'SUB WEAPON (legend)': 'col.subWeaponLegend',
   ARMOR: 'col.armor',
   NECKLACE: 'col.necklace',
   RING: 'col.ring',

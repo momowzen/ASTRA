@@ -624,6 +624,8 @@ const DICT: Record<string, { en: string; ko: string; ja: string; zh: string }> =
   'time.years': { en: '{n} years', ko: '{n}년', ja: "{n}年", zh: '{n}年' },
   'col.mainWeapon': { en: 'Main Weapon', ko: '메인 무기', ja: "メイン武器", zh: '主武器' },
   'col.subWeapon': { en: 'Sub weapon', ko: '보조 무기', ja: "サブ武器", zh: '副武器' },
+  'col.subWeaponHero': { en: 'Sub weapon (hero)', ko: '보조 무기 (영웅)', ja: "サブ武器（英雄）", zh: '副武器（英雄）' },
+  'col.subWeaponLegend': { en: 'Sub weapon (legend)', ko: '보조 무기 (전설)', ja: "サブ武器（伝説）", zh: '副武器（传说）' },
   'col.armor': { en: 'Armor', ko: '방어구', ja: "アーマー", zh: '护甲' },
   'col.necklace': { en: 'Necklace', ko: '목걸이', ja: "ネックレス", zh: '项链' },
   'col.ring': { en: 'Ring', ko: '반지', ja: "リング", zh: '戒指' },
