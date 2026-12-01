@@ -194,6 +194,7 @@ export default function AdminApp({
   const [menuOpen, setMenuOpen] = useState(false);
   const navSlider = useNavSlider();
   const [sort, setSort] = useState<SortState | null>(null);
+  const [historySort, setHistorySort] = useState<{ col: number; dir: 'asc' | 'desc' } | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<{
     url: string;
     ign: string;
@@ -292,6 +293,10 @@ export default function AdminApp({
   const isWarH = (tab?.meta.title ?? '').toUpperCase() === 'WAR DISTRIBUTION HISTORY';
   const isPartH = (tab?.meta.title ?? '').toUpperCase() === 'ACTIVE PARTICIPATION HISTORY';
 
+  useEffect(() => {
+    setHistorySort(null);
+  }, [activeTitle]);
+
   const rosterTab = useMemo(
     () =>
       data.tabs.find((tb) => tb.meta.title.toUpperCase() === 'BASIC INFORMATION') ||
@@ -371,7 +376,30 @@ export default function AdminApp({
       if (showCol >= 0 && filterVal && (r.cells[showCol] ?? '').trim() !== filterVal) return false;
       return true;
     });
-    if (!isBasic || !sort) return filtered;
+    if (!isBasic || !sort) {
+      // Visual-only sort for the distribution-history tabs: sort by the chosen
+      // Points/Reward sub-column (or IGN) without touching the sheet.
+      if ((isDistH || isWarH) && historySort) {
+        const col = historySort.col;
+        if (col >= 0 && col < (tab?.meta.columnCount ?? 0)) {
+          const dir = historySort.dir === 'asc' ? 1 : -1;
+          return [...filtered].sort((a, b) => {
+            const av = String(a.cells[col] ?? '').trim();
+            const bv = String(b.cells[col] ?? '').trim();
+            const aEmpty = av === '';
+            const bEmpty = bv === '';
+            if (aEmpty && bEmpty) return 0;
+            if (aEmpty) return 1;
+            if (bEmpty) return -1;
+            const an = Number(av.replace(/[^0-9.\-]/g, ''));
+            const bn = Number(bv.replace(/[^0-9.\-]/g, ''));
+            if (Number.isFinite(an) && Number.isFinite(bn)) return (an - bn) * dir;
+            return av.localeCompare(bv, undefined, { numeric: true, sensitivity: 'base' }) * dir;
+          });
+        }
+      }
+      return filtered;
+    }
 
     const labelIndex = (label: string) =>
       allCols.find((c) => c.label.trim().toUpperCase() === label)?.index ?? -1;
@@ -425,7 +453,7 @@ export default function AdminApp({
       if (av.num !== null && bv.num !== null) return (av.num - bv.num) * dir;
       return av.raw.localeCompare(bv.raw, undefined, { numeric: true, sensitivity: 'base' }) * dir;
     });
-  }, [tab, search, showCol, filterVal, nickIgns, isBasic, sort, allCols, joinedIdx]);
+  }, [tab, search, showCol, filterVal, nickIgns, isBasic, sort, allCols, joinedIdx, isDistH, isWarH, historySort]);
 
   async function commitCell(row: number, col: number, value: string): Promise<boolean> {
     if (!tab) return false;
@@ -502,6 +530,18 @@ export default function AdminApp({
       return prev.dir === 'asc' ? { key, dir: 'desc' } : null;
     });
   }
+
+  function toggleHistorySort(col: number): void {
+    setHistorySort((prev) => {
+      if (!prev || prev.col !== col) return { col, dir: 'asc' };
+      return prev.dir === 'asc' ? { col, dir: 'desc' } : null;
+    });
+  }
+
+  const historySortAria = (col: number): 'ascending' | 'descending' | 'none' | undefined => {
+    if (!historySort || historySort.col !== col) return 'none';
+    return historySort.dir === 'asc' ? 'ascending' : 'descending';
+  };
 
   const sortAria = (key: SortKey | null): 'ascending' | 'descending' | 'none' | undefined => {
     if (!key) return undefined;
@@ -930,8 +970,18 @@ export default function AdminApp({
                         <th className="rownum" rowSpan={2}>
                           #
                         </th>
-                        <th className="ign-col" rowSpan={2} style={ignStyle}>
-                          {colLabel(cols[0]?.label ?? '', t, lang)}
+                        <th className="ign-col" rowSpan={2} style={ignStyle} aria-sort={isDistH || isWarH ? historySortAria(0) : undefined}>
+                          {isDistH || isWarH ? (
+                            <SortButton
+                              label={colLabel(cols[0]?.label ?? 'IGN', t, lang)}
+                              active={historySort?.col === 0}
+                              dir={historySort?.dir}
+                              title={t('admin.sortBy', { col: colLabel(cols[0]?.label ?? 'IGN', t, lang) })}
+                              onClick={() => toggleHistorySort(0)}
+                            />
+                          ) : (
+                            colLabel(cols[0]?.label ?? 'IGN', t, lang)
+                          )}
                         </th>
                         {groupRuns.map((g, i) => (
                           <th key={i} colSpan={g.span} className="col-sep">
@@ -941,11 +991,24 @@ export default function AdminApp({
                         {isBasic && <th className="actions" rowSpan={2} />}
                       </tr>
                       <tr className="labels">
-                        {cols.slice(1).map((c) => (
-                          <th key={c.index} className={groupEnds.has(c.index) ? 'col-sep' : undefined}>
-                            {colLabel((subHeaders[c.index] ?? '').trim() || c.label, t, lang)}
-                          </th>
-                        ))}
+                        {cols.slice(1).map((c) => {
+                          const subLabel = colLabel((subHeaders[c.index] ?? '').trim() || c.label, t, lang);
+                          return (
+                            <th key={c.index} className={groupEnds.has(c.index) ? 'col-sep' : undefined} aria-sort={historySortAria(c.index)}>
+                              {isDistH || isWarH ? (
+                                <SortButton
+                                  label={subLabel}
+                                  active={historySort?.col === c.index}
+                                  dir={historySort?.dir}
+                                  title={t('admin.sortBy', { col: subLabel })}
+                                  onClick={() => toggleHistorySort(c.index)}
+                                />
+                              ) : (
+                                subLabel
+                              )}
+                            </th>
+                          );
+                        })}
                       </tr>
                     </>
                   ) : (
