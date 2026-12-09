@@ -28,7 +28,7 @@ import { useEffect, useRef } from 'react';
 
 const TOOLS_DIR = 'tools/';
 /** Keep in sync with the `?v=` stamp on the app.js script tag in `tools/index.html`. */
-const APP_JS = `${TOOLS_DIR}app.js?v=20261120a01`;
+const APP_JS = `${TOOLS_DIR}app.js?v=20261209a01`;
 const FIREBASE_JS = [
   'https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js',
   'https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js',

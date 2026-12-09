@@ -44,6 +44,7 @@ export const BOSS_NAMES: string[] = [
   'Tumier',
   'Nerucas',
   'Dumenta',
+  'Pogar',
   'Icaruthia',
   'Motti',
   'Nevaeh',

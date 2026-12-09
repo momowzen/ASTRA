@@ -71,7 +71,7 @@ export const BOSSES: Boss[] = [
   { id: 'Duplican', name: 'Duplican', level: 93, respawn: 172800, cat: 'field' },
   { id: 'Shuliar', name: 'Shuliar', level: 95, respawn: 126000, cat: 'field' },
   { id: 'Ringor', name: 'Ringor', level: 95, weekly: true, cat: 'field', schedule: [{ d: 6, h: 15, m: 0 }] },
-  { id: 'Roderick', name: 'Roderick', level: 95, weekly: true, cat: 'field', schedule: [{ d: 5, h: 20, m: 0 }] },
+  { id: 'Roderick', name: 'Roderick', level: 95, weekly: true, cat: 'field', schedule: [{ d: 5, h: 18, m: 0 }] },
   { id: 'Gareth', name: 'Gareth', level: 98, respawn: 115200, cat: 'field' },
   { id: 'Titore', name: 'Titore', level: 98, respawn: 133200, cat: 'field' },
   { id: 'Larba', name: 'Larba', level: 98, respawn: 126000, cat: 'field' },
@@ -83,7 +83,7 @@ export const BOSSES: Boss[] = [
     weekly: true,
     cat: 'field',
     schedule: [
-      { d: 5, h: 23, m: 0 },
+      { d: 5, h: 20, m: 0 },
       { d: 3, h: 22, m: 0 },
     ],
   },
@@ -119,6 +119,7 @@ export const BOSSES: Boss[] = [
   { id: 'Tumier', name: 'Tumier', level: 140, weekly: true, cat: 'field', schedule: [{ d: 1, h: 23, m: 0 }] },
   { id: 'Nerucas', name: 'Nerucas', level: 140, weekly: true, cat: 'field', schedule: [{ d: 0, h: 17, m: 0 }] },
   { id: 'Dumenta', name: 'Dumenta', level: 140, weekly: true, cat: 'field', schedule: [{ d: 0, h: 20, m: 0 }] },
+  { id: 'Pogar', name: 'Pogar', level: 140, weekly: true, cat: 'field', schedule: [{ d: 5, h: 23, m: 0 }] },
   {
     id: 'Icaruthia',
     name: 'Icaruthia',
