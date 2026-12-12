@@ -146,7 +146,7 @@ export const BOSSES: Boss[] = [
   { id: 'Lucus', name: 'Lucus', level: 145, weekly: true, cat: 'kransia', schedule: [{ d: 6, h: 23, m: 0 }] },
   { id: 'Bahel', name: 'Bahel', level: 0, cat: 'corrosion' },
   /* Conquest: recorded in both BOSS ATTENDANCE and WAR ATTENDANCE. No timer. */
-  { id: 'TerritoryWar', name: 'Territory War', level: 0, cat: 'conquest' },
+  { id: 'ConquestWar', name: 'Conquest War', level: 0, cat: 'conquest' },
 ];
 
 export function respawnLabel(boss: Boss): string {

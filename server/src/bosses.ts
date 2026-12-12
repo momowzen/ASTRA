@@ -7,7 +7,7 @@ export const WAR_BOSSES: string[] = [
 ];
 /* Conquest bosses are recorded in both BOSS ATTENDANCE and WAR ATTENDANCE, so
    they count toward field and war participation alike. */
-export const CONQUEST_BOSSES: string[] = ['Territory War'];
+export const CONQUEST_BOSSES: string[] = ['Conquest War'];
 export const BOSS_NAMES: string[] = [
   'Venatus',
   'Viorent',
@@ -48,7 +48,7 @@ export const BOSS_NAMES: string[] = [
   'Nerucas',
   'Dumenta',
   'Pogar',
-  'Territory War',
+  'Conquest War',
   'Icaruthia',
   'Motti',
   'Nevaeh',
@@ -69,5 +69,5 @@ export const WAR_BOSS_POINTS: Record<string, number> = {
   Nevaeh: 2,
   Lucus: 2,
   Bahel: 2,
-  'Territory War': 1,
+  'Conquest War': 1,
 };

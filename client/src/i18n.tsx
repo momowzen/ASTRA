@@ -747,7 +747,7 @@ const DICT: Record<string, { en: string; ko: string; ja: string; zh: string }> =
   'boss.nerucas': { en: 'Nerucas', ko: '네루카스', ja: "ネルカス", zh: '涅鲁卡斯' },
   'boss.dumenta': { en: 'Dumenta', ko: '두멘타', ja: "ドゥメンタ", zh: '杜门塔' },
   'boss.pogar': { en: 'Pogar', ko: '포가르', ja: "ポガル", zh: '福加尔' },
-  'boss.territoryWar': { en: 'Territory War', ko: '영지전', ja: "領地戦", zh: '领地战' },
+  'boss.conquestWar': { en: 'Conquest War', ko: '정복전', ja: "征服戦", zh: '征服战' },
   'boss.bahel': { en: 'Bahel', ko: '바헬', ja: "バヘル", zh: '巴赫尔' },
   'boss.category.field': { en: 'FIELD BOSS', ko: '필드 보스', ja: "フィールドボス", zh: '野外首领' },
   'boss.category.kransia': { en: 'KRANSIA BOSSES', ko: '크란시아 보스', ja: "クランシアボス", zh: '克兰西亚首领' },

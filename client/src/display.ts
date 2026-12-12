@@ -117,7 +117,7 @@ export const BOSS_KEYS: Record<string, string> = {
   NERUCAS: 'boss.nerucas',
   DUMENTA: 'boss.dumenta',
   POGAR: 'boss.pogar',
-  'TERRITORY WAR': 'boss.territoryWar',
+  'CONQUEST WAR': 'boss.conquestWar',
   BAHEL: 'boss.bahel',
   'AZZAM HISSAN': 'boss.azzamHissan',
   SERAD: 'boss.serad',
