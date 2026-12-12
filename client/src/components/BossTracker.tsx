@@ -420,7 +420,7 @@ function AttendanceView({
     try {
       await recordAttendance(custom ? 'Custom' : bossName, effPoints, [...selected]);
       const boss = BOSSES.find((b) => b.name === bossName);
-      if (!custom && boss && (boss.cat === 'kransia' || boss.cat === 'corrosion')) {
+      if (!custom && boss && (boss.cat === 'kransia' || boss.cat === 'corrosion' || boss.cat === 'conquest')) {
         await recordWarAttendance(bossName, [...selected]);
       }
       toast(t('boss.recordedToast', { n: selected.size, pts: effPoints }), 'ok');

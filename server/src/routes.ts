@@ -6,7 +6,7 @@ import { rateLimit, requireAdmin, requireAuth, signToken } from './auth';
 import { applyLocalWrite, findIgn, getSnapshot, getTab, intPoints, memberEditEnabled, rowBelongsTo, scheduleRefresh, noteWrite, noteTabMutation, lastError } from './store';
 import { avatarMap, clearAvatar, setAvatar } from './avatars';
 import { deleteAvatarByUrl, prepareAvatar, storeAvatar } from './storage';
-import { BOSS_NAMES, FIELD_BOSSES, WAR_BOSS_POINTS, WAR_BOSSES } from './bosses';
+import { BOSS_NAMES, CONQUEST_BOSSES, FIELD_BOSSES, WAR_BOSS_POINTS, WAR_BOSSES } from './bosses';
 import { listActivity, logEntries, makeCellEntry, snapshotValue } from './activity';
 import type { ActivityActor } from './activity';
 import type { Snapshot } from './store';
@@ -244,7 +244,7 @@ function computeParticipation(snap: Snapshot): ParticipationRow[] {
   const attTab = snap.tabs.find((t) => t.meta.title.toUpperCase() === 'BOSS ATTENDANCE');
   const warTab = snap.tabs.find((t) => t.meta.title.toUpperCase() === 'WAR ATTENDANCE');
   const fieldSet = new Set(FIELD_BOSSES.map((n) => n.toLowerCase()));
-  const warSet = new Set(WAR_BOSSES.map((n) => n.toLowerCase()));
+  const warSet = new Set([...WAR_BOSSES, ...CONQUEST_BOSSES].map((n) => n.toLowerCase()));
 
   const attHeaders = attTab?.meta.headers[0] ?? [];
   const fieldCols: number[] = [];
@@ -356,7 +356,7 @@ async function ensureWarBossConfig(): Promise<{ seeded: boolean; count: number }
   const vals = await sheets.batchGetValues(['WAR BOSS CONFIG']);
   const rows = vals['WAR BOSS CONFIG'] || [];
   const have = new Set(rows.map((r) => (r[0] || '').trim()).filter(Boolean));
-  const missing = WAR_BOSSES.filter((name) => !have.has(name));
+  const missing = [...WAR_BOSSES, ...CONQUEST_BOSSES].filter((name) => !have.has(name));
   const writes: { a1: string; values: string[][] }[] = [];
   if (rows.length === 0) {
     writes.push({ a1: 'A1', values: [['Boss', 'Points']] });
@@ -1032,7 +1032,7 @@ api.post('/boss/war/record', requireAuth, requireAdmin, async (req, res) => {
   }
   if (!boss) return bad(res, 400, 'Boss name is required');
   if (igns.length === 0) return bad(res, 400, 'No members supplied');
-  if (!WAR_BOSSES.some((b) => b.toLowerCase() === boss.toLowerCase())) {
+  if (![...WAR_BOSSES, ...CONQUEST_BOSSES].some((b) => b.toLowerCase() === boss.toLowerCase())) {
     return bad(res, 400, 'Boss is not a war boss');
   }
 
@@ -1176,13 +1176,6 @@ api.post('/boss/war/distribute', requireAuth, requireAdmin, async (req, res) => 
     const norm = (s: string) => String(s ?? '').trim().toUpperCase();
     const wHeaders = warTab.meta.headers[0] || [];
     const totalIdx = wHeaders.findIndex((h) => norm(String(h)) === 'TOTAL POINTS' || norm(String(h)) === 'TOTALPOINTS');
-    const ratioIdx = wHeaders.findIndex((h) => norm(String(h)) === 'ATTENDANCE RATIO' || norm(String(h)) === 'ATTENDANCERATIO');
-
-    const parseRatio = (v: string | undefined) => {
-      const s = String(v ?? '').trim().replace(/%$/, '');
-      const n = Number.parseFloat(s);
-      return Number.isFinite(n) ? n : 0;
-    };
 
     // Every IGN recorded in this war cycle, deduped case-insensitively.
     const seenIgn = new Set<string>();
@@ -1190,8 +1183,7 @@ api.post('/boss/war/distribute', requireAuth, requireAdmin, async (req, res) => 
       .map((r) => {
         const ign = (r.cells[0] || '').trim();
         const points = totalIdx >= 0 ? intPoints(r.cells[totalIdx]) : 0;
-        const ratio = ratioIdx >= 0 ? parseRatio(r.cells[ratioIdx]) : 0;
-        return { ign, points, ratio };
+        return { ign, points };
       })
       .filter((m) => {
         if (!m.ign) return false;
@@ -1201,10 +1193,10 @@ api.post('/boss/war/distribute', requireAuth, requireAdmin, async (req, res) => 
         return true;
       });
 
-    // Only IGNs with 5 points OR 50% score receive a share of the pool.
-    const members = allMembers.filter((m) => m.points >= 5 || m.ratio >= 50);
+    // Every attendee with points shares the pool; there is no minimum threshold.
+    const members = allMembers.filter((m) => m.points > 0);
 
-    if (members.length === 0) return bad(res, 400, 'No members meet the 5-points / 50% threshold');
+    if (members.length === 0) return bad(res, 400, 'No war attendance points to distribute');
 
     const totalPoints = members.reduce((s, m) => s + m.points, 0);
     const diamonds = new Map<string, number>();
@@ -1216,15 +1208,9 @@ api.post('/boss/war/distribute', requireAuth, requireAdmin, async (req, res) => 
       diamonds.set(members[0].ign, (diamonds.get(members[0].ign) ?? 0) + remainder);
     }
 
-    // Members who attended but earned too few points still get archived with a
-    // 0 reward, so the history records the whole participating roster.
-    const rewarded = new Set(members.map((m) => m.ign.toLowerCase()));
-    const nonRecipients = allMembers.filter((m) => m.points > 0 && !rewarded.has(m.ign.toLowerCase()));
-
-    const rows = [
-      ...members.map((m) => ({ ign: m.ign, points: m.points, diamonds: diamonds.get(m.ign) ?? 0 })),
-      ...nonRecipients.map((m) => ({ ign: m.ign, points: m.points, diamonds: 0 })),
-    ].sort((a, b) => b.points - a.points || a.ign.localeCompare(b.ign));
+    const rows = members
+      .map((m) => ({ ign: m.ign, points: m.points, diamonds: diamonds.get(m.ign) ?? 0 }))
+      .sort((a, b) => b.points - a.points || a.ign.localeCompare(b.ign));
 
     const date = distributionDate(new Date());
     const hHeaders = histTab.meta.headers[0] || ['IGN'];

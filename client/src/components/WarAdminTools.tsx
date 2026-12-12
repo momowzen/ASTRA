@@ -15,25 +15,17 @@ function intPoints(value: string | undefined): number {
   return Number.isFinite(n) && n >= 0 ? n : 0;
 }
 
-function parseRatio(value: string | undefined): number {
-  const s = String(value ?? '').trim().replace(/%$/, '');
-  const n = Number.parseFloat(s);
-  return Number.isFinite(n) ? n : 0;
-}
-
-function membersFromWar(data: DataResponse): { ign: string; points: number; ratio: number }[] {
+function membersFromWar(data: DataResponse): DistributionBand[] {
   const att = data.tabs.find((t) => t.meta.title.toUpperCase() === 'WAR ATTENDANCE');
   const totalIdx = (att?.meta.headers[0] || []).findIndex((h) => String(h ?? '').trim().toUpperCase() === 'TOTAL POINTS');
-  const ratioIdx = (att?.meta.headers[0] || []).findIndex((h) => String(h ?? '').trim().toUpperCase() === 'ATTENDANCE RATIO');
   return (att?.rows ?? [])
     .map((r) => ({
       ign: (r.cells[0] || '').trim(),
       points: totalIdx >= 0 ? intPoints(r.cells[totalIdx]) : 0,
-      ratio: ratioIdx >= 0 ? parseRatio(r.cells[ratioIdx]) : 0,
+      diamonds: 0,
     }))
-    // Absolute threshold: 5 points = 50% of the 10-point maximum. Using the
-    // recorded-cycle ratio would include everyone early in the cycle.
-    .filter((m) => m.ign && m.points >= 5)
+    // No minimum threshold: every attendee with points shares the pool.
+    .filter((m) => m.ign && m.points > 0)
     .sort((a, b) => b.points - a.points || a.ign.localeCompare(b.ign));
 }
 

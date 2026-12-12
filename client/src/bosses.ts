@@ -4,7 +4,7 @@ export interface Boss {
   level: number;
   respawn?: number;
   weekly?: boolean;
-  cat?: 'field' | 'kransia' | 'corrosion';
+  cat?: 'field' | 'kransia' | 'corrosion' | 'conquest';
   /* Weekly spawn slots (UTC+9, the schedule the tracker displays). Mirrors
      the schedule in public/tools/app.js; update both together. */
   schedule?: { d: number; h: number; m: number }[];
@@ -145,6 +145,8 @@ export const BOSSES: Boss[] = [
   { id: 'Nevaeh', name: 'Nevaeh', level: 140, weekly: true, cat: 'kransia', schedule: [{ d: 0, h: 23, m: 0 }] },
   { id: 'Lucus', name: 'Lucus', level: 145, weekly: true, cat: 'kransia', schedule: [{ d: 6, h: 23, m: 0 }] },
   { id: 'Bahel', name: 'Bahel', level: 0, cat: 'corrosion' },
+  /* Conquest: recorded in both BOSS ATTENDANCE and WAR ATTENDANCE. No timer. */
+  { id: 'TerritoryWar', name: 'Territory War', level: 0, cat: 'conquest' },
 ];
 
 export function respawnLabel(boss: Boss): string {
