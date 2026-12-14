@@ -4,9 +4,21 @@ import path from 'node:path';
 import { config } from './config';
 import { api } from './routes';
 import { initStore } from './store';
+import { logOutboundDns, preferIpv4 } from './net';
 import { ensureCredentialsTab } from './credentials';
 import { ensureSettingsTab } from './settings';
 import { initActivityLog } from './activity';
+
+// Must run before the first outbound request (tabs, settings, sheet sync).
+preferIpv4();
+
+const OUTBOUND_HOSTS = [
+  'oauth2.googleapis.com',
+  'sheets.googleapis.com',
+  'generativelanguage.googleapis.com',
+  'api.groq.com',
+  'api.deepseek.com',
+];
 
 function normalizeOrigin(origin: string): string {
   return origin.trim().replace(/\/+$/, '');
@@ -62,6 +74,9 @@ async function main(): Promise<void> {
     console.error('[activity] failed to initialize:', err instanceof Error ? err.message : err);
   });
   await initStore();
+
+  // Fire-and-forget: boot must not fail when the network is still coming up.
+  void logOutboundDns(OUTBOUND_HOSTS);
 
   const server = app.listen(config.port, () => {
     console.log(`[server] listening on :${config.port} (env=${config.isProd ? 'production' : 'development'})`);

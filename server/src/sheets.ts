@@ -1,8 +1,11 @@
 import { JWT } from 'google-auth-library';
 import { config } from './config';
+import { delay, describeFetchError, fetchWithRetry, isTransientNetworkError } from './net';
 
 const SCOPES = ['https://www.googleapis.com/auth/spreadsheets'];
 const BASE = 'https://sheets.googleapis.com/v4';
+/** A Sheets call that has not answered by now is not going to help a refresh. */
+const SHEETS_TIMEOUT_MS = 20_000;
 
 let client: JWT | null = null;
 let cachedToken: { value: string; expiresAt: number } | null = null;
@@ -58,7 +61,24 @@ async function getToken(): Promise<string> {
     return cachedToken.value;
   }
   const c = await getClient();
-  await c.authorize();
+  // The OAuth token endpoint is the first outbound call after a restart, so a
+  // transient DNS/connection blip here used to fail the whole sheet refresh.
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      await c.authorize();
+      lastError = null;
+      break;
+    } catch (err) {
+      lastError = err;
+      if (attempt === 3 || !isTransientNetworkError(err)) break;
+      console.warn(
+        `[net] Google auth attempt ${attempt}/3 failed, retrying: ${describeFetchError(err)}`,
+      );
+      await delay(250 * attempt);
+    }
+  }
+  if (lastError) throw new Error(`Google auth failed: ${describeFetchError(lastError)}`);
   const value = c.credentials.access_token;
   if (!value) throw new Error('Failed to obtain Google API access token');
   cachedToken = { value, expiresAt: Date.now() + (Number(c.credentials.expiry_date) - Date.now() || 3_600_000) };
@@ -70,15 +90,25 @@ export async function sheetsRequest<T>(path: string, init?: RequestInit): Promis
   const token = await getToken();
   const method = (init?.method || 'GET').toUpperCase();
   if (method !== 'POST') readAttempts++;
-  const res = await fetch(`${BASE}${path}`, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      ...(init?.headers || {}),
+  const res = await fetchWithRetry(
+    `${BASE}${path}`,
+    {
+      ...init,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        ...(init?.headers || {}),
+      },
     },
-  });
-  const body = await res.json().catch(() => ({}));
+    { timeoutMs: SHEETS_TIMEOUT_MS, label: 'Google Sheets request' },
+  );
+  let body: unknown = {};
+  try {
+    body = await res.json();
+  } catch (err) {
+    // A body cut off mid-stream is a network failure, not an empty response.
+    if (res.ok) throw new Error(`Google Sheets response unreadable: ${describeFetchError(err)}`);
+  }
   if (!res.ok) {
     const message = (body as { error?: { message?: string } })?.error?.message || res.statusText;
     if (res.status === 429) {

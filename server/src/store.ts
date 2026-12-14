@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import * as sheets from './sheets';
 import { config } from './config';
+import { describeFetchError } from './net';
 import { diffSnapshots, logEntries } from './activity';
 
 export interface TabMeta {
@@ -299,6 +300,11 @@ const REFRESH_MIN_GAP_MS = 1500;
 let lastLoadAt = 0;
 let trailingTimer: NodeJS.Timeout | null = null;
 let quotaLogged = false;
+// The sheet is polled every few seconds, so a network outage used to print the
+// same `[sync] refresh failed: fetch failed` line forever. Collapse repeats and
+// keep the underlying cause (DNS/TLS/reset) in the first line for Railway logs.
+let syncErrorStreak = 0;
+let lastSyncErrorLog = '';
 
 async function doRefresh(): Promise<void> {
   if (sheets.isQuotaBlocked()) {
@@ -343,6 +349,11 @@ async function doRefresh(): Promise<void> {
     const changed = !snapshot || snapshot.rev !== next.rev;
     snapshot = next;
     lastError = null;
+    if (syncErrorStreak > 0) {
+      console.log(`[sync] refresh recovered after ${syncErrorStreak} failed attempt(s)`);
+      syncErrorStreak = 0;
+      lastSyncErrorLog = '';
+    }
     if (quotaLogged) {
       quotaLogged = false;
       console.log('[quota] read quota recovered');
@@ -351,7 +362,10 @@ async function doRefresh(): Promise<void> {
       console.log(`[sync] sheet snapshot rev=${next.rev} tabs=${next.tabs.length}`);
     }
   } catch (err) {
-    lastError = err instanceof Error ? err.message : String(err);
+    // `err.message` alone is just "fetch failed"; the cause names the actual
+    // DNS/TCP/TLS problem, which is what identifies a container network issue.
+    const detail = describeFetchError(err);
+    lastError = detail;
     if (err instanceof sheets.QuotaError) {
       if (!quotaLogged) {
         quotaLogged = true;
@@ -360,7 +374,13 @@ async function doRefresh(): Promise<void> {
         );
       }
     } else {
-      console.error('[sync] refresh failed:', lastError);
+      syncErrorStreak++;
+      if (detail !== lastSyncErrorLog) {
+        lastSyncErrorLog = detail;
+        console.error('[sync] refresh failed:', detail);
+      } else if (syncErrorStreak % 12 === 0) {
+        console.error(`[sync] refresh still failing (${syncErrorStreak}x):`, detail);
+      }
     }
   }
 }

@@ -11,6 +11,7 @@ import { listActivity, logEntries, makeCellEntry, snapshotValue } from './activi
 import type { ActivityActor } from './activity';
 import type { Snapshot } from './store';
 import { getMedia, streamMediaTrack } from './media';
+import { delay, describeFetchError, isTransientNetworkError } from './net';
 
 class ForbiddenRow extends Error {
   constructor(public row: number) {
@@ -1461,25 +1462,31 @@ async function readWithOpenAiChat(
     timeoutMs?: number;
   },
 ): Promise<string> {
-  const upstream = await fetch(opts.url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${opts.apiKey}` },
-    body: JSON.stringify({
-      model: opts.model,
-      messages: [
-        { role: 'system', content: prompt },
-        {
-          role: 'user',
-          content: [
-            { type: 'text', text: 'Transcribe the player names in this screenshot.' },
-            { type: 'image_url', image_url: { url: image } },
-          ],
-        },
-      ],
-      ...(opts.extraBody ?? {}),
-    }),
-    signal: AbortSignal.timeout(opts.timeoutMs ?? OCR_ATTEMPT_TIMEOUT_MS),
-  });
+  let upstream: globalThis.Response;
+  try {
+    upstream = await fetch(opts.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${opts.apiKey}` },
+      body: JSON.stringify({
+        model: opts.model,
+        messages: [
+          { role: 'system', content: prompt },
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: 'Transcribe the player names in this screenshot.' },
+              { type: 'image_url', image_url: { url: image } },
+            ],
+          },
+        ],
+        ...(opts.extraBody ?? {}),
+      }),
+      signal: AbortSignal.timeout(opts.timeoutMs ?? OCR_ATTEMPT_TIMEOUT_MS),
+    });
+  } catch (err) {
+    // undici only says "fetch failed"; the cause carries ENOTFOUND/EAI_AGAIN/…
+    throw new Error(describeFetchError(err));
+  }
   const data = (await upstream.json().catch(() => null)) as ChatCompletionResponse | null;
   if (!upstream.ok) {
     throw new Error(String(data?.error?.message ?? `HTTP ${upstream.status}`));
@@ -1521,54 +1528,108 @@ const GEMINI_MODELS: { model: string; generationConfig?: Record<string, unknown>
   { model: 'gemini-3.8-flash' },
 ];
 
+/** One failed Gemini attempt, with the real cause and whether a retry is sane. */
+class GeminiAttemptError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly transient: boolean,
+  ) {
+    super(message);
+    this.name = 'GeminiAttemptError';
+  }
+}
+
+/** Single Gemini request; returns the reading or throws GeminiAttemptError. */
+async function geminiAttempt(
+  model: string,
+  generationConfig: Record<string, unknown> | undefined,
+  image: { mime: string; data: string },
+  prompt: string,
+  timeoutMs: number,
+): Promise<string> {
+  let upstream: globalThis.Response;
+  try {
+    upstream = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.geminiApiKey },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                { text: 'Read this screenshot.' },
+                { inline_data: { mime_type: image.mime, data: image.data } },
+              ],
+            },
+          ],
+          systemInstruction: { parts: [{ text: prompt }] },
+          ...(generationConfig ? { generationConfig } : {}),
+        }),
+        signal: AbortSignal.timeout(timeoutMs),
+      },
+    );
+  } catch (err) {
+    // Keep the nested cause: a bare "fetch failed" cannot be told apart from a
+    // DNS failure, a refused IPv6 route, a TLS error or a reset connection.
+    throw new GeminiAttemptError(
+      describeFetchError(err),
+      0,
+      isTransientNetworkError(err),
+    );
+  }
+  let body: GeminiResponse | null = null;
+  try {
+    body = (await upstream.json()) as GeminiResponse;
+  } catch (err) {
+    if (upstream.ok) {
+      throw new GeminiAttemptError(describeFetchError(err), 0, isTransientNetworkError(err));
+    }
+  }
+  if (upstream.ok) {
+    const text = (body?.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('\n');
+    if (text.trim()) return text;
+    throw new GeminiAttemptError('empty reading', upstream.status, false);
+  }
+  const status = body?.error?.code ?? upstream.status;
+  const message = String(body?.error?.message ?? '').split('\n')[0] || `HTTP ${status}`;
+  throw new GeminiAttemptError(message, status, status === 429 || status >= 500);
+}
+
 async function readWithGemini(image: string, prompt: string): Promise<string> {
   const mime = image.slice(image.indexOf('data:') + 5, image.indexOf(';'));
   const data = image.slice(image.indexOf(',') + 1);
   const deadline = Date.now() + OCR_PROVIDER_BUDGET_MS;
   let lastError = '';
   for (const { model, generationConfig } of GEMINI_MODELS) {
-    const remaining = deadline - Date.now();
-    if (remaining < 2_000) {
-      lastError = lastError || `${model}: skipped, OCR provider budget exhausted`;
-      break;
-    }
-    let status = 0;
-    let message = '';
-    try {
-      const upstream = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.geminiApiKey },
-          body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  { text: 'Read this screenshot.' },
-                  { inline_data: { mime_type: mime, data } },
-                ],
-              },
-            ],
-            systemInstruction: { parts: [{ text: prompt }] },
-            ...(generationConfig ? { generationConfig } : {}),
-          }),
-          signal: AbortSignal.timeout(Math.min(OCR_ATTEMPT_TIMEOUT_MS, remaining)),
-        },
-      );
-      const body = (await upstream.json().catch(() => null)) as GeminiResponse | null;
-      status = body?.error?.code ?? upstream.status;
-      if (upstream.ok) {
-        const text = (body?.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('\n');
-        if (text.trim()) return text;
-        lastError = `${model}: empty reading`;
-        continue;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const remaining = deadline - Date.now();
+      if (remaining < 2_000) {
+        lastError = lastError || `${model}: skipped, OCR provider budget exhausted`;
+        break;
       }
-      message = String(body?.error?.message ?? '').split('\n')[0];
-    } catch (err) {
-      message = (err as Error).message;
+      try {
+        return await geminiAttempt(
+          model,
+          generationConfig,
+          { mime, data },
+          prompt,
+          Math.min(OCR_ATTEMPT_TIMEOUT_MS, remaining),
+        );
+      } catch (err) {
+        const failure =
+          err instanceof GeminiAttemptError
+            ? err
+            : new GeminiAttemptError(describeFetchError(err), 0, false);
+        lastError = `${model}: ${failure.message}`;
+        if (failure.status === 401 || failure.status === 403) throw new Error(lastError);
+        // One quick retry for a reset/refused connection; a model that answered
+        // with a real error or an empty reading moves straight to the next one.
+        if (!failure.transient || attempt === 2) break;
+        await delay(300);
+      }
     }
-    lastError = `${model}: ${message || `HTTP ${status}`}`;
-    if (status === 401 || status === 403) throw new Error(lastError);
   }
   throw new Error(lastError || 'Gemini request failed');
 }
