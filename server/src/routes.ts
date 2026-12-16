@@ -503,9 +503,10 @@ api.get('/data', requireAuth, (req, res) => {
 });
 
 api.get('/activity', requireAuth, requireAdmin, async (req, res) => {
-  const limit = Number(req.query.limit ?? 1000);
+  const rawLimit = Number(req.query.limit ?? 0);
+  const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? rawLimit : 0;
   try {
-    const result = await listActivity(Number.isFinite(limit) ? limit : 1000);
+    const result = await listActivity(limit);
     res.json(result);
   } catch (err) {
     console.error('[activity] read failed:', err instanceof Error ? err.message : err);

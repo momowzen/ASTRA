@@ -45,7 +45,7 @@ export default function ActivityLog() {
     if (initial) setLoading(true);
     else setRefreshing(true);
     try {
-      const res = await getActivity(2000);
+      const res = await getActivity();
       setEntries(res.entries);
       setTotal(res.total);
       setCounts(res.counts);
@@ -92,7 +92,7 @@ export default function ActivityLog() {
     });
   }, [entries, source, tab, query, t]);
 
-  const shown = filtered.slice(0, 500);
+  const shown = filtered;
   const timeFormat = useMemo(
     () =>
       new Intl.DateTimeFormat(localeFor(lang), {

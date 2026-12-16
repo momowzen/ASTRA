@@ -247,7 +247,7 @@ export function saveCells(
   });
 }
 
-export async function getActivity(limit = 1000): Promise<ActivityResponse> {
+export async function getActivity(limit = 0): Promise<ActivityResponse> {
   return request(`/activity?limit=${encodeURIComponent(String(limit))}`);
 }
 

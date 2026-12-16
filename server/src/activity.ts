@@ -47,11 +47,17 @@ const HEADER = [
 ];
 const COLUMN_COUNT = HEADER.length;
 const MAX_CELL_LEN = 4000;
+/** Only entries from the last week are saved; older history is deleted. */
+const RETENTION_DAYS = 7;
+const RETENTION_MS = RETENTION_DAYS * 24 * 60 * 60 * 1000;
 
 let cache: ActivityEntry[] = [];
 let loaded = false;
 let initPromise: Promise<void> | null = null;
 let writeQueue: Promise<void> = Promise.resolve();
+let activitySheetId: number | null = null;
+/** Entries in the sheet that are also in the cache. */
+let persistedCount = 0;
 
 function newId(): string {
   return `${Date.now().toString(36)}-${randomBytes(4).toString('hex')}`;
@@ -59,6 +65,11 @@ function newId(): string {
 
 function clean(value: unknown): string {
   return String(value ?? '').slice(0, MAX_CELL_LEN);
+}
+
+function isExpired(entry: ActivityEntry, cutoffMs: number): boolean {
+  const ts = Date.parse(entry.at);
+  return Number.isFinite(ts) && ts < cutoffMs;
 }
 
 function fieldLabel(tab: TabData, col: number): string {
@@ -144,6 +155,7 @@ async function ensureActivityTab(): Promise<void> {
     try {
       const sheetId = await sheets.addSheet(TITLE);
       await sheets.setSheetHidden(sheetId, true);
+      activitySheetId = sheetId;
       console.log(`[activity] created hidden activity tab "${TITLE}"`);
       return;
     } catch (err) {
@@ -155,6 +167,7 @@ async function ensureActivityTab(): Promise<void> {
       if (!tab) throw err;
     }
   }
+  activitySheetId = tab.sheetId;
   if (!tab.hidden) {
     await sheets.setSheetHidden(tab.sheetId, true);
     console.log(`[activity] hid activity tab "${TITLE}"`);
@@ -168,11 +181,28 @@ async function load(): Promise<void> {
   if (!hasHeader) {
     await sheets.updateValues(TITLE, `A1:${sheets.columnLetter(COLUMN_COUNT - 1)}1`, [HEADER]);
   }
-  cache = values
-    .map((row) => fromRow(row))
-    .filter((e): e is ActivityEntry => e !== null)
-    .sort((a, b) => a.at.localeCompare(b.at));
+  const parsed: { entry: ActivityEntry; sheetRow: number }[] = [];
+  values.forEach((row, index) => {
+    const entry = fromRow(row);
+    if (entry) parsed.push({ entry, sheetRow: index + 1 });
+  });
+
+  // Keep entries from the last week only and delete older rows from the sheet.
+  const cutoff = Date.now() - RETENTION_MS;
+  const kept = parsed.filter((p) => !isExpired(p.entry, cutoff));
+  const expired = parsed.filter((p) => isExpired(p.entry, cutoff));
+  cache = kept.map((p) => p.entry);
+  persistedCount = kept.length;
   loaded = true;
+
+  if (expired.length > 0 && activitySheetId !== null) {
+    await sheets.deleteRows(activitySheetId, expired.map((p) => p.sheetRow)).catch((err) => {
+      console.error(
+        '[activity] could not trim history:',
+        err instanceof Error ? err.message : err,
+      );
+    });
+  }
 }
 
 export function initActivityLog(): Promise<void> {
@@ -184,6 +214,23 @@ export function initActivityLog(): Promise<void> {
     });
   }
   return initPromise;
+}
+
+/** Delete persisted entries older than the retention window from the sheet. */
+async function enforceRetention(): Promise<void> {
+  if (activitySheetId === null) return;
+  const cutoff = Date.now() - RETENTION_MS;
+  const persisted = cache.slice(0, persistedCount);
+  const rows: number[] = [];
+  const kept: ActivityEntry[] = [];
+  persisted.forEach((entry, index) => {
+    if (isExpired(entry, cutoff)) rows.push(index + 2);
+    else kept.push(entry);
+  });
+  if (rows.length === 0) return;
+  await sheets.deleteRows(activitySheetId, rows);
+  cache = [...kept, ...cache.slice(persistedCount)];
+  persistedCount = kept.length;
 }
 
 export function logEntries(entries: ActivityEntry[]): void {
@@ -199,7 +246,11 @@ export function logEntries(entries: ActivityEntry[]): void {
   cache.push(...entries);
   const rows = entries.map(toRow);
   writeQueue = writeQueue
-    .then(() => sheets.appendRows(TITLE, rows, COLUMN_COUNT, 'RAW'))
+    .then(async () => {
+      await sheets.appendRows(TITLE, rows, COLUMN_COUNT, 'RAW');
+      persistedCount += entries.length;
+      await enforceRetention();
+    })
     .catch((err) => {
       console.error('[activity] persist failed:', err instanceof Error ? err.message : err);
     });
@@ -213,18 +264,30 @@ export interface ActivityCounts {
 }
 
 export async function listActivity(
-  limit = 1000,
+  limit = 0,
 ): Promise<{ entries: ActivityEntry[]; total: number; counts: ActivityCounts }> {
   await initActivityLog();
-  const cap = Math.min(Math.max(limit, 1), 5000);
+  const cutoff = Date.now() - RETENTION_MS;
+  const active = cache.filter((entry) => !isExpired(entry, cutoff));
+  // Rows can age out while the server keeps running; trim them in the sheet.
+  if (active.length < cache.length && persistedCount > 0) {
+    writeQueue = writeQueue.then(enforceRetention).catch((err) => {
+      console.error(
+        '[activity] could not trim history:',
+        err instanceof Error ? err.message : err,
+      );
+    });
+  }
   const counts: ActivityCounts = { profile: 0, admin: 0, sheet: 0, system: 0 };
-  for (const entry of cache) {
+  for (const entry of active) {
     if (entry.source === 'profile') counts.profile += 1;
     else if (entry.source === 'admin') counts.admin += 1;
     else if (entry.source === 'sheet') counts.sheet += 1;
     else counts.system += 1;
   }
-  return { entries: cache.slice(-cap).reverse(), total: cache.length, counts };
+  const requested = Number.isFinite(limit) && limit > 0 ? Math.floor(limit) : active.length;
+  const cap = Math.max(requested, 1);
+  return { entries: active.slice(-cap).reverse(), total: active.length, counts };
 }
 
 function rowKey(row: RowData): string {

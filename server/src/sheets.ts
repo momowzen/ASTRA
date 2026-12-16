@@ -287,20 +287,25 @@ export async function appendRow(
   await appendRows(title, [cells], columnCount, valueInputOption);
 }
 
-export async function deleteRow(title: string, sheetId: number, rowIndex1Based: number): Promise<void> {
-  const start = rowIndex1Based - 1;
+export async function deleteRows(sheetId: number, rowIndices1Based: number[]): Promise<void> {
+  if (rowIndices1Based.length === 0) return;
+  // Deleting bottom-up keeps the remaining indices valid while the batch runs.
+  const requests = [...rowIndices1Based]
+    .sort((a, b) => b - a)
+    .map((row) => ({
+      deleteDimension: {
+        range: { sheetId, dimension: 'ROWS', startIndex: row - 1, endIndex: row },
+      },
+    }));
   await sheetsRequest(`/spreadsheets/${config.spreadsheetId}:batchUpdate`, {
     method: 'POST',
-    body: JSON.stringify({
-      requests: [
-        {
-          deleteDimension: {
-            range: { sheetId, dimension: 'ROWS', startIndex: start, endIndex: start + 1 },
-          },
-        },
-      ],
-    }),
+    body: JSON.stringify({ requests }),
   });
+}
+
+export async function deleteRow(title: string, sheetId: number, rowIndex1Based: number): Promise<void> {
+  void title;
+  await deleteRows(sheetId, [rowIndex1Based]);
 }
 
 export async function addSheet(title: string): Promise<number> {
