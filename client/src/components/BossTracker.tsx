@@ -120,6 +120,7 @@ function ConfigView({
   const headRef = useRef<HTMLTableCellElement>(null);
   const rowRef = useRef<HTMLTableRowElement>(null);
   const [boxH, setBoxH] = useState(0);
+  const [boxW, setBoxW] = useState(0);
   const [headH, setHeadH] = useState(34);
   const [rowH, setRowH] = useState(36);
   const wide = useWideScreen();
@@ -129,6 +130,10 @@ function ConfigView({
     if (!el) return;
     const sync = () => {
       setBoxH(el.clientHeight);
+      const styles = window.getComputedStyle(el);
+      const padX =
+        parseFloat(styles.paddingLeft || '0') + parseFloat(styles.paddingRight || '0');
+      setBoxW(Math.max(0, el.clientWidth - padX));
       const h = headRef.current?.offsetHeight;
       const r = rowRef.current?.offsetHeight;
       if (h) setHeadH(h);
@@ -140,12 +145,19 @@ function ConfigView({
     return () => ro.disconnect();
   }, [wide]);
 
-  // Fill the visible height of the panel, then continue in the next set of columns.
+  // Fill the visible height of the panel, then continue in the next set of
+  // columns. The number of columns is also capped by the available width so
+  // the boss names and point fields never get squeezed.
+  const COL_GAP = 12;
+  const MIN_COL_W = 240;
   const rowCap =
     !wide || boxH <= 0
       ? Math.max(BOSSES.length, 1)
       : Math.max(1, Math.floor((boxH - headH - 2) / Math.max(rowH, 1)));
-  const colCount = Math.max(1, Math.ceil(BOSSES.length / rowCap));
+  const heightCols = Math.max(1, Math.ceil(BOSSES.length / rowCap));
+  const widthCols =
+    boxW > 0 ? Math.max(1, Math.floor((boxW + COL_GAP) / (MIN_COL_W + COL_GAP))) : 1;
+  const colCount = Math.max(1, Math.min(heightCols, widthCols));
   const perCol = Math.max(1, Math.ceil(BOSSES.length / colCount));
   const chunks = useMemo(() => {
     const out: Boss[][] = [];
@@ -202,7 +214,9 @@ function ConfigView({
         <div className="table-scroll config-scroll" ref={scrollRef}>
           <div
             className="config-grid"
-            style={{ gridTemplateColumns: `repeat(${colCount}, minmax(0, 1fr))` }}
+            style={{
+              gridTemplateColumns: `repeat(${colCount}, minmax(${wide ? `${MIN_COL_W}px` : '0px'}, 1fr))`,
+            }}
           >
             {chunks.map((chunk, ci) => (
               <table className="grid boss-config config-table" key={ci}>
