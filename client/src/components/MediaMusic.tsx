@@ -208,6 +208,7 @@ export default function MediaMusic({
   const lyricsForRef = useRef<string | null>(null);
   const nowRef = useRef<HTMLDivElement>(null);
   const infoRef = useRef<HTMLDivElement>(null);
+  const coverRef = useRef<HTMLDivElement>(null);
   const lyricsRef = useRef<HTMLDivElement>(null);
 
   const tracks = useMemo(() => library?.tracks ?? [], [library]);
@@ -236,6 +237,7 @@ export default function MediaMusic({
       if (!shell) return;
       if (fs) {
         const bar = nowRef.current;
+        box.style.top = '';
         box.style.height = '';
         box.style.bottom = bar
           ? `${Math.max(0, Math.round(shell.getBoundingClientRect().bottom - bar.getBoundingClientRect().top + 12))}px`
@@ -244,9 +246,16 @@ export default function MediaMusic({
       }
       box.style.bottom = '';
       const info = infoRef.current;
+      const cover = coverRef.current;
       if (!info) return;
-      const height = Math.max(0, Math.round(info.getBoundingClientRect().top - shell.getBoundingClientRect().top - 8));
-      box.style.height = `${height}px`;
+      const shellRect = shell.getBoundingClientRect();
+      const stageTop = shellRect.top;
+      const stageBottom = info.getBoundingClientRect().top - 8;
+      const coverRect = cover?.getBoundingClientRect();
+      const center = coverRect ? (coverRect.top + coverRect.bottom) / 2 : (stageTop + stageBottom) / 2;
+      const half = Math.max(0, Math.min(center - stageTop, stageBottom - center));
+      box.style.top = `${Math.round(center - half - stageTop)}px`;
+      box.style.height = `${Math.round(half * 2)}px`;
     };
     update();
     window.addEventListener('resize', update);
@@ -857,7 +866,7 @@ export default function MediaMusic({
                 playerSwipeRef.current = null;
               }}
             >
-              <div className={`music-cover-wrap${lyricsOpen ? ' is-ghost' : ''}`} aria-hidden={lyricsOpen || undefined}>
+              <div className={`music-cover-wrap${lyricsOpen ? ' is-ghost' : ''}`} ref={coverRef} aria-hidden={lyricsOpen || undefined}>
                 <div className="music-cover" style={coverStyle}>
                   <img src="./assets/astra-crest.png" alt="" />
                   <span className="music-cover-label">ASTRA</span>
