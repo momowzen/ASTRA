@@ -208,7 +208,6 @@ export default function MediaMusic({
   const lyricsForRef = useRef<string | null>(null);
   const nowRef = useRef<HTMLDivElement>(null);
   const infoRef = useRef<HTMLDivElement>(null);
-  const coverRef = useRef<HTMLDivElement>(null);
   const lyricsRef = useRef<HTMLDivElement>(null);
 
   const tracks = useMemo(() => library?.tracks ?? [], [library]);
@@ -227,47 +226,21 @@ export default function MediaMusic({
 
   /* The lyrics fill the stage above the player without moving it: the hidden
      cover keeps the layout, and the lyrics take exactly the space from the
-     top of the music shell down to the track info. In fullscreen they are
-     centered over the whole view instead. */
+     top of the player stage down to the track info. */
   useLayoutEffect(() => {
-    const box = lyricsRef.current;
-    if (!lyricsOpen || !box) return;
+    if (!lyricsOpen) return;
     const update = () => {
-      const shell = box.offsetParent as HTMLElement | null;
-      if (!shell) return;
-      if (fs) {
-        const bar = nowRef.current;
-        box.style.top = '';
-        box.style.height = '';
-        box.style.bottom = bar
-          ? `${Math.max(0, Math.round(shell.getBoundingClientRect().bottom - bar.getBoundingClientRect().top + 12))}px`
-          : '';
-        return;
-      }
-      box.style.bottom = '';
+      const now = nowRef.current;
       const info = infoRef.current;
-      const cover = coverRef.current;
-      if (!info) return;
-      const shellRect = shell.getBoundingClientRect();
-      const stageTop = shellRect.top;
-      const stageBottom = info.getBoundingClientRect().top - 8;
-      const coverRect = cover?.getBoundingClientRect();
-      const center = coverRect ? (coverRect.top + coverRect.bottom) / 2 : (stageTop + stageBottom) / 2;
-      const half = Math.max(0, Math.min(center - stageTop, stageBottom - center));
-      box.style.top = `${Math.round(center - half - stageTop)}px`;
-      box.style.height = `${Math.round(half * 2)}px`;
+      const box = lyricsRef.current;
+      if (!now || !info || !box) return;
+      const height = Math.max(0, Math.round(info.getBoundingClientRect().top - now.getBoundingClientRect().top - 8));
+      box.style.height = `${height}px`;
     };
     update();
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
-  }, [lyricsOpen, fs]);
-
-  /* Switching between fullscreen and the normal player re-flows the lyrics,
-     so return them to the top instead of keeping the old scroll offset. */
-  useLayoutEffect(() => {
-    if (!lyricsOpen) return;
-    lyricsRef.current?.querySelector<HTMLElement>('.music-lyrics-inline-body')?.scrollTo(0, 0);
-  }, [lyricsOpen, fs]);
+  }, [lyricsOpen]);
   const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
   const isMuted = muted || volume === 0;
   const volumePct = (isMuted ? 0 : volume) * 100;
@@ -294,6 +267,7 @@ export default function MediaMusic({
 
   const enterFs = useCallback(() => {
     setMobileListOpen(false);
+    setLyricsOpen(false);
     setFs(true);
     setFsList(false);
     setFsChrome(true);
@@ -866,13 +840,35 @@ export default function MediaMusic({
                 playerSwipeRef.current = null;
               }}
             >
-              <div className={`music-cover-wrap${lyricsOpen ? ' is-ghost' : ''}`} ref={coverRef} aria-hidden={lyricsOpen || undefined}>
+              <div className={`music-cover-wrap${lyricsOpen ? ' is-ghost' : ''}`} aria-hidden={lyricsOpen || undefined}>
                 <div className="music-cover" style={coverStyle}>
                   <img src="./assets/astra-crest.png" alt="" />
                   <span className="music-cover-label">ASTRA</span>
                   <span className="music-cover-sub">SONGS</span>
                 </div>
               </div>
+
+              {lyricsOpen && (
+                <div className="music-lyrics-inline" ref={lyricsRef}>
+                  <div className="music-lyrics-inline-head">
+                    <span className="music-kicker">{t('media.lyrics')}</span>
+                  </div>
+                  <div className="music-lyrics-inline-body">
+                    {lyricsLoading ? (
+                      <div className="music-lyrics-state">
+                        <span className="music-spinner" aria-hidden="true" />
+                        <span>{t('media.loadingLyrics')}</span>
+                      </div>
+                    ) : lyricsText ? (
+                      <pre className="music-lyrics-text">{lyricsText}</pre>
+                    ) : (
+                      <div className="music-lyrics-state music-lyrics-state--empty">
+                        {t('media.lyricsUnavailable')}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
 
               <div className="music-now-info" ref={infoRef}>
                 <div className="music-track-copy">
@@ -939,16 +935,18 @@ export default function MediaMusic({
               </div>
 
               <div className="music-volume">
-                <button
-                  type="button"
-                  className={`music-lyrics-btn${lyricsOpen ? ' is-on' : ''}`}
-                  aria-pressed={lyricsOpen}
-                  aria-label={lyricsOpen ? t('media.hideLyrics') : t('media.lyrics')}
-                  title={lyricsOpen ? t('media.hideLyrics') : t('media.lyrics')}
-                  onClick={() => void toggleLyrics()}
-                >
-                  {t('media.lyrics')}
-                </button>
+                {!fs && (
+                  <button
+                    type="button"
+                    className={`music-lyrics-btn${lyricsOpen ? ' is-on' : ''}`}
+                    aria-pressed={lyricsOpen}
+                    aria-label={lyricsOpen ? t('media.hideLyrics') : t('media.lyrics')}
+                    title={lyricsOpen ? t('media.hideLyrics') : t('media.lyrics')}
+                    onClick={() => void toggleLyrics()}
+                  >
+                    {t('media.lyrics')}
+                  </button>
+                )}
                 <button
                   type="button"
                   className="music-volume-btn"
@@ -1156,28 +1154,6 @@ export default function MediaMusic({
                 )}
               </div>
             </aside>
-          </div>
-        )}
-
-        {lyricsOpen && tracks.length > 0 && (
-          <div className="music-lyrics-inline" ref={lyricsRef}>
-            <div className="music-lyrics-inline-head">
-              <span className="music-kicker">{t('media.lyrics')}</span>
-            </div>
-            <div className="music-lyrics-inline-body">
-              {lyricsLoading ? (
-                <div className="music-lyrics-state">
-                  <span className="music-spinner" aria-hidden="true" />
-                  <span>{t('media.loadingLyrics')}</span>
-                </div>
-              ) : lyricsText ? (
-                <pre className="music-lyrics-text">{lyricsText}</pre>
-              ) : (
-                <div className="music-lyrics-state music-lyrics-state--empty">
-                  {t('media.lyricsUnavailable')}
-                </div>
-              )}
-            </div>
           </div>
         )}
 
