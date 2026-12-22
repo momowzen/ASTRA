@@ -6350,24 +6350,11 @@ table.grid.dist-table thead th.ign-col {
   overflow: hidden;
 }
 
-.music-lyrics-head {
-  flex: none;
-  padding-bottom: 12px;
-}
-
-.music-lyrics-head h3 {
-  margin: 0;
-  font-family: var(--display);
-  font-size: 22px;
-  font-weight: 600;
-  color: #f6f1e8;
-}
-
 .music-lyrics-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 14px 4px 0;
+  padding: 6px 4px 0;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }

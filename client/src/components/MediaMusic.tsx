@@ -726,9 +726,6 @@ export default function MediaMusic({
             </div>
 
             <section className="music-lyrics-card" aria-label={t('media.lyrics')}>
-              <div className="music-lyrics-head">
-                <h3>{t('media.lyrics')}</h3>
-              </div>
               <div className="music-lyrics-body">
                 {lyricsLoading ? (
                   <div className="music-lyrics-state">
