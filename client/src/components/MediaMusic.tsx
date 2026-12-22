@@ -252,6 +252,13 @@ export default function MediaMusic({
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
   }, [lyricsOpen, fs]);
+
+  /* Switching between fullscreen and the normal player re-flows the lyrics,
+     so return them to the top instead of keeping the old scroll offset. */
+  useLayoutEffect(() => {
+    if (!lyricsOpen) return;
+    lyricsRef.current?.querySelector<HTMLElement>('.music-lyrics-inline-body')?.scrollTo(0, 0);
+  }, [lyricsOpen, fs]);
   const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
   const isMuted = muted || volume === 0;
   const volumePct = (isMuted ? 0 : volume) * 100;

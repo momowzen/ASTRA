@@ -5884,3 +5884,9 @@ table.grid.dist-table thead th.ign-col {
   max-height: min(56vh, 560px);
   padding: 10px 0 0;
 }
+
+/* In fullscreen the track list takes over the view; hide the lyrics overlay
+   while it is open so it cannot swallow the list's scroll gestures. */
+.music-shell.is-fs.is-fs-list .music-lyrics-inline {
+  display: none;
+}
