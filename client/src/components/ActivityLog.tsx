@@ -177,9 +177,6 @@ export default function ActivityLog() {
           ariaLabel={t('activity.tab')}
           className="activity-filter-select"
         />
-        <span className="activity-count">
-          {t('activity.showing', { shown: shown.length, total: filtered.length })}
-        </span>
       </div>
 
       <div className="table-card activity-table-card">

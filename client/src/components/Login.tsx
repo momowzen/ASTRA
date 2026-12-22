@@ -74,9 +74,6 @@ export default function Login({ onDone }: { onDone: (session: Session) => void }
             draggable={false}
           />
         </h1>
-        <p className="auth-tagline">
-          <span className="auth-tagline-slash">//</span> {t('login.tag')}
-        </p>
 
         <form className="auth-console" onSubmit={submit}>
           <div className="auth-console-head">

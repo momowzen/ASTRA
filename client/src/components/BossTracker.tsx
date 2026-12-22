@@ -470,14 +470,9 @@ function AttendanceView({
         }}
         onDrop={onDropFiles}
       >
-        <div className="panel-head">
-          <div>
-            <h3>{t('boss.recordTitle')}</h3>
-          </div>
-        </div>
         <div className="att-toolbar">
           <div className="field field-min220">
-            <label>{custom ? t('boss.customPoints') : t('boss.boss')}</label>
+            {custom && <label>{t('boss.customPoints')}</label>}
             {custom ? (
               <input
                 className="input"

@@ -744,22 +744,6 @@ export default function MediaMusic({
         }${fs && fsList ? ' is-fs-list' : ''}`}
       >
         {active && <MusicStarfield analyserRef={analyserRef} playing={playing} />}
-        <header className="music-head">
-          <div className="music-head-copy">
-            <h2>ASTRA MUSIC</h2>
-          </div>
-          {tracks.length > 0 && !fs && (
-            <button
-              type="button"
-              className="music-fs-btn"
-              aria-label={t('media.fullscreen')}
-              title={t('media.fullscreen')}
-              onClick={enterFs}
-            >
-              <IconExpand />
-            </button>
-          )}
-        </header>
 
         {loading ? (
           <div className="music-state music-state--loading">
@@ -910,6 +894,17 @@ export default function MediaMusic({
                 >
                   BG
                 </button>
+                {tracks.length > 0 && !fs && (
+                  <button
+                    type="button"
+                    className="music-fs-btn music-fs-btn--icon"
+                    aria-label={t('media.fullscreen')}
+                    title={t('media.fullscreen')}
+                    onClick={enterFs}
+                  >
+                    <IconExpand />
+                  </button>
+                )}
               </div>
 
               {fs && (

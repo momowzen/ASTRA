@@ -563,6 +563,81 @@ export default function AdminApp({
     }
   }
 
+  const sheetToolbar = (
+    <div className="toolbar">
+      <div className="search">
+        <IconSearch />
+        <input
+          className="input"
+          placeholder={t('admin.searchPh')}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        {(search || showCol >= 0 || filterVal) && (
+          <button
+            type="button"
+            className="search-clear"
+            aria-label={t('admin.clear')}
+            onClick={() => {
+              setSearch('');
+              setShowCol(-1);
+              setFilterVal('');
+            }}
+          >
+            <IconClose />
+          </button>
+        )}
+      </div>
+      <div className="col-filter">
+        <Select
+          value={String(showCol)}
+          onChange={(v) => {
+            setShowCol(Number(v));
+            setFilterVal('');
+            setEditing(null);
+          }}
+          clearable={false}
+          options={[
+            { value: '-1', label: t('admin.allColumns') },
+            ...allCols.map((c) => ({ value: String(c.index), label: colLabel(c.label, t, lang) })),
+          ]}
+        />
+        <Select
+          value={filterVal}
+          onChange={(v) => {
+            setFilterVal(v);
+            setEditing(null);
+          }}
+          disabled={showCol < 0}
+          clearable={false}
+          title={t('admin.filterBy', {
+            col: colLabel(cols.find((c) => c.index === showCol)?.label ?? '', t, lang),
+          })}
+          options={[
+            { value: '', label: t('admin.allValues') },
+            ...filterChoices.map((v) => ({ value: v, label: valueLabel(v, t, lang), color: optionColor(v) })),
+          ]}
+        />
+      </div>
+      <button
+        className={`btn btn-ghost btn-sm toolbar-clear ${search || showCol >= 0 || filterVal ? '' : 'is-empty'}`}
+        disabled={!search && showCol < 0 && !filterVal}
+        onClick={() => {
+          setSearch('');
+          setShowCol(-1);
+          setFilterVal('');
+        }}
+      >
+        {t('admin.clear')}
+      </button>
+      {isBasic && (
+        <button className="btn btn-primary btn-sm toolbar-add" onClick={() => setAddOpen(true)}>
+          <IconPlus /> {t('admin.addRow')}
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <div className={`shell${toolView === 'profile-completion' ? ' shell-free' : ''}`}>
       <aside
@@ -775,9 +850,6 @@ export default function AdminApp({
         </div>
 
         <div className="userbox">
-          <div className="section-label flush">
-            {t('admin.signedInAs', { user: session.username })}
-          </div>
           <button className="nav-item" onClick={() => setSettingsOpen(true)} title={t('common.settings')}>
             <span className="ico">
               <IconGear />
@@ -831,80 +903,6 @@ export default function AdminApp({
             </h2>
           </div>
           <div className="grow" />
-          {!bossView && !toolView && !rosterView && !participationView && !isPartH && (
-            <div className="toolbar">
-              <div className="search">
-                <IconSearch />
-                <input
-                  className="input"
-                  placeholder={t('admin.searchPh')}
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-                {(search || showCol >= 0 || filterVal) && (
-                  <button
-                    type="button"
-                    className="search-clear"
-                    aria-label={t('admin.clear')}
-                    onClick={() => {
-                      setSearch('');
-                      setShowCol(-1);
-                      setFilterVal('');
-                    }}
-                  >
-                    <IconClose />
-                  </button>
-                )}
-              </div>
-              <div className="col-filter">
-                <Select
-                  value={String(showCol)}
-                  onChange={(v) => {
-                    setShowCol(Number(v));
-                    setFilterVal('');
-                    setEditing(null);
-                  }}
-                  clearable={false}
-                  options={[
-                    { value: '-1', label: t('admin.allColumns') },
-                    ...allCols.map((c) => ({ value: String(c.index), label: colLabel(c.label, t, lang) })),
-                  ]}
-                />
-                <Select
-                  value={filterVal}
-                  onChange={(v) => {
-                    setFilterVal(v);
-                    setEditing(null);
-                  }}
-                  disabled={showCol < 0}
-                  clearable={false}
-                  title={t('admin.filterBy', {
-                    col: colLabel(cols.find((c) => c.index === showCol)?.label ?? '', t, lang),
-                  })}
-                  options={[
-                    { value: '', label: t('admin.allValues') },
-                    ...filterChoices.map((v) => ({ value: v, label: valueLabel(v, t, lang), color: optionColor(v) })),
-                  ]}
-                />
-              </div>
-              <button
-                className={`btn btn-ghost btn-sm toolbar-clear ${search || showCol >= 0 || filterVal ? '' : 'is-empty'}`}
-                disabled={!search && showCol < 0 && !filterVal}
-                onClick={() => {
-                  setSearch('');
-                  setShowCol(-1);
-                  setFilterVal('');
-                }}
-              >
-                {t('admin.clear')}
-              </button>
-              {isBasic && (
-                <button className="btn btn-primary btn-sm toolbar-add" onClick={() => setAddOpen(true)}>
-                  <IconPlus /> {t('admin.addRow')}
-                </button>
-              )}
-            </div>
-          )}
           <TopbarBossTracker enabled={true} dropdown={true} />
           <span className={`live ${live === 'live' ? '' : live}`}>
             <span className="dot" />
@@ -933,23 +931,13 @@ export default function AdminApp({
               <AdminTools data={data} toast={toast} />
             )
           ) : isCpH && tab ? (
-            <CpHistoryView tab={tab} rows={rows} />
+            <CpHistoryView tab={tab} rows={rows} toolbar={sheetToolbar} />
           ) : isPartH && tab ? (
             <ActiveParticipationHistoryView tab={tab} rows={rows} />
           ) : (
             <div className="table-card">
             <div className="table-meta">
-              <div className="table-meta-info">
-                <span>
-                  {rows.length !== tab?.rows.length
-                    ? t('admin.memberRowsOf', { a: rows.length, b: tab?.rows.length })
-                    : t('admin.memberRows', { a: rows.length })}{' '}
-                  ·{' '}
-                  {projecting
-                    ? t('admin.showingCols', { a: cols.length, b: allCols.length })
-                    : t('admin.columnsCount', { a: cols.length + (showTime ? 1 : 0) })}
-                </span>
-              </div>
+              {sheetToolbar}
               {!isDistH && (
                 <div className="table-meta-right">
                   <span className="muted">{t('admin.editHint')}</span>

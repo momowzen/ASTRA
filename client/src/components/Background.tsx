@@ -43,9 +43,9 @@ const PARALLAX = 18;
 const SPRITE = 96;
 
 const HUE_RGB: Record<Hue, string> = {
-  warm: '255,252,244',
-  cold: '196,228,212',
-  gold: '248,208,170',
+  warm: '244,236,222',
+  cold: '196,201,216',
+  gold: '236,214,176',
 };
 
 function clamp(v: number, a: number, b: number): number {
@@ -144,7 +144,7 @@ export default function Background() {
     }
 
     function drawBase(ox: number, oy: number): void {
-      ctx!.fillStyle = '#040705';
+      ctx!.fillStyle = '#07070a';
       ctx!.fillRect(0, 0, W, H);
 
       // Nebula core slowly wanders and breathes so the void is never still.
@@ -154,8 +154,8 @@ export default function Background() {
       const pulse = 0.46 + 0.09 * Math.sin(time * 0.16);
 
       const g = ctx!.createRadialGradient(cx, cy, 0, cx, cy, radius);
-      g.addColorStop(0, `rgba(15,26,21,${pulse.toFixed(3)})`);
-      g.addColorStop(0.45, 'rgba(5,10,8,0.24)');
+      g.addColorStop(0, `rgba(54,44,36,${pulse.toFixed(3)})`);
+      g.addColorStop(0.45, 'rgba(15,14,20,0.24)');
       g.addColorStop(1, 'rgba(0,0,0,0)');
       ctx!.fillStyle = g;
       ctx!.fillRect(0, 0, W, H);
@@ -193,10 +193,10 @@ export default function Background() {
 
         const color =
           s.hue === 'gold'
-            ? `rgba(232,184,143,${alpha.toFixed(3)})`
+            ? `rgba(236,214,176,${alpha.toFixed(3)})`
             : s.hue === 'cold'
-              ? `rgba(167,205,184,${alpha.toFixed(3)})`
-              : `rgba(240,238,228,${alpha.toFixed(3)})`;
+              ? `rgba(196,201,216,${alpha.toFixed(3)})`
+              : `rgba(244,236,222,${alpha.toFixed(3)})`;
 
         // Halo: sprite blit (cheap) instead of a gradient built every frame.
         if (rr > 0.95 || boost > 0.02) {
@@ -265,9 +265,9 @@ export default function Background() {
       const hy = s.y + s.vy * dist + oy * 0.7;
       const tail = Math.min(dist, s.len);
       const g = ctx!.createLinearGradient(hx, hy, hx - s.vx * tail, hy - s.vy * tail);
-      g.addColorStop(0, `rgba(255,246,236,${(0.92 * alpha).toFixed(3)})`);
-      g.addColorStop(0.32, `rgba(183,214,198,${(0.42 * alpha).toFixed(3)})`);
-      g.addColorStop(1, 'rgba(109,156,140,0)');
+      g.addColorStop(0, `rgba(246,238,224,${(0.92 * alpha).toFixed(3)})`);
+      g.addColorStop(0.32, `rgba(214,196,168,${(0.42 * alpha).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(170,157,186,0)');
       ctx!.strokeStyle = g;
       ctx!.lineWidth = 1.2;
       ctx!.lineCap = 'round';

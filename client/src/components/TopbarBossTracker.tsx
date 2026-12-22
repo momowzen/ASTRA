@@ -5,6 +5,7 @@ import {
   computeNextSpawn,
   formatRemaining,
   todayBosses,
+  tomorrowBosses,
   useBossData,
 } from '../bossSchedule';
 import type { TodayBoss } from '../bossSchedule';
@@ -25,9 +26,15 @@ export default function TopbarBossTracker({ enabled, onNavigate, dropdown = fals
 
   const next = useMemo(() => (enabled ? computeNextSpawn(timers, now) : null), [enabled, timers, now]);
   const today = useMemo(() => (enabled && dropdown ? todayBosses(timers, now) : []), [enabled, dropdown, timers, now]);
+  const tomorrow = useMemo(
+    () => (enabled && dropdown ? tomorrowBosses(timers, now) : []),
+    [enabled, dropdown, timers, now],
+  );
 
   const [open, setOpen] = useState(false);
+  const [day, setDay] = useState<'today' | 'tomorrow'>('today');
   const wrapRef = useRef<HTMLDivElement>(null);
+  const listed = day === 'tomorrow' ? tomorrow : today;
 
   /* Close the dropdown on outside click / Escape. */
   useEffect(() => {
@@ -61,8 +68,12 @@ export default function TopbarBossTracker({ enabled, onNavigate, dropdown = fals
   const urgency = nextRemaining <= 5 * 60000 ? ' urgent' : nextRemaining <= 30 * 60000 ? ' soon' : '';
 
   const handleClick = () => {
-    if (dropdown) setOpen((v) => !v);
-    else onNavigate?.();
+    if (dropdown) {
+      if (!open) setDay('today');
+      setOpen(!open);
+    } else {
+      onNavigate?.();
+    }
   };
 
   return (
@@ -96,15 +107,34 @@ export default function TopbarBossTracker({ enabled, onNavigate, dropdown = fals
       {dropdown && open && (
         <div className="topbar-boss-dropdown" role="menu">
           <div className="topbar-boss-dropdown-head">
-            <span className="topbar-boss-dropdown-title">{t('boss.todaySpawns')}</span>
-            <span className="topbar-boss-dropdown-count">{today.length}</span>
+            <div className="topbar-boss-day-toggle" role="group">
+              <button
+                type="button"
+                className={`topbar-boss-day-btn${day === 'today' ? ' active' : ''}`}
+                aria-pressed={day === 'today'}
+                onClick={() => setDay('today')}
+              >
+                {t('common.today')}
+              </button>
+              <button
+                type="button"
+                className={`topbar-boss-day-btn${day === 'tomorrow' ? ' active' : ''}`}
+                aria-pressed={day === 'tomorrow'}
+                onClick={() => setDay('tomorrow')}
+              >
+                {t('boss.tomorrow')}
+              </button>
+            </div>
+            <span className="topbar-boss-dropdown-count">{listed.length}</span>
           </div>
           <div className="topbar-boss-dropdown-body">
-            {today.length === 0 ? (
-              <div className="topbar-boss-empty">{t('boss.noSpawnsToday')}</div>
+            {listed.length === 0 ? (
+              <div className="topbar-boss-empty">
+                {day === 'tomorrow' ? t('boss.noSpawnsTomorrow') : t('boss.noSpawnsToday')}
+              </div>
             ) : (
               <div className="topbar-boss-dropdown-list">
-                {today.map((row) => {
+                {listed.map((row) => {
                   const rem = row.remainingMs;
                   const rowUrgency = rem <= 0 ? ' spawned' : rem <= 5 * 60000 ? ' urgent' : rem <= 30 * 60000 ? ' soon' : '';
                   const timeText = rem <= 0 ? t('boss.spawned') : formatRemaining(rem);

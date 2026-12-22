@@ -90,6 +90,35 @@ export function todayBosses(timers: BossTimers, now: number): TodayBoss[] {
   return out.map(({ boss, at }) => ({ boss, at, remainingMs: at - now }));
 }
 
+/* Bosses spawning tomorrow (UTC+9 day): future respawn timers that land on
+   the next calendar day, plus every weekly slot scheduled for that weekday. */
+export function tomorrowBosses(timers: BossTimers, now: number): TodayBoss[] {
+  const tKey = Math.floor((now + SCHEDULE_OFFSET_MS) / 86400000) + 1;
+  const dayShift = tKey * 86400000;
+  const out: { boss: Boss; at: number }[] = [];
+  for (const boss of BOSSES) {
+    if (boss.respawn) {
+      const et = timerFor(timers, boss)?.endTime;
+      if (
+        et !== undefined &&
+        et > now &&
+        Math.floor((et + SCHEDULE_OFFSET_MS) / 86400000) === tKey
+      ) {
+        out.push({ boss, at: et });
+      }
+    } else if (boss.schedule?.length) {
+      const weekday = new Date(dayShift).getUTCDay();
+      for (const slot of boss.schedule) {
+        if (slot.d !== weekday) continue;
+        const at = dayShift + slot.h * 3600000 + slot.m * 60000 - SCHEDULE_OFFSET_MS;
+        if (at > now) out.push({ boss, at });
+      }
+    }
+  }
+  out.sort((a, b) => a.at - b.at);
+  return out.map(({ boss, at }) => ({ boss, at, remainingMs: at - now }));
+}
+
 /* ============================================================
    Boss spawn schedule - the same data the Boss Tracker tool uses.
 

@@ -753,6 +753,27 @@ export default function MemberApp({
   const liveState = viewerTool ? (toolsOnline ? 'live' : 'error') : live;
   const liveText = viewerTool ? (toolsOnline ? t('app.live') : t('app.offline')) : liveNote;
 
+  const sectionTitle =
+    mediaView === 'music'
+      ? t('member.music')
+      : toolsView === 'tracker'
+        ? t('member.toolBossTracker')
+        : toolsView === 'hidden'
+          ? t('member.toolHiddenClass')
+          : toolsView === 'relic'
+            ? t('member.toolRelic')
+            : toolsView === 'attendance'
+              ? t('member.toolAttendance')
+              : participationView
+                ? t('participation.active')
+                : rosterView
+                  ? t('member.roster')
+                  : overviewView
+                    ? t('member.dashboard')
+                    : activeTab
+                      ? tabText(activeTab.meta.title)
+                      : t('member.profile');
+
   return (
     <div className="shell shell-member">
       <aside
@@ -912,10 +933,9 @@ export default function MemberApp({
             <IconMenu />
           </button>
           <div className="topbar-heading">
-            <span className="topbar-brand">
-              <img className="topbar-logo" src="./assets/astra-crest-256.png" alt="" />
-              ASTRA
-            </span>
+            <h2>
+              <span className="topbar-tab-title">{sectionTitle}</span>
+            </h2>
           </div>
           <div className="grow" />
           <TopbarBossTracker enabled={toolsView !== 'tracker'} onNavigate={() => showTool('tracker')} />
@@ -992,7 +1012,6 @@ export default function MemberApp({
                 />
               </div>
               <div className="id">
-                <span className="hero-kicker">{t('member.profile')}</span>
                 <h1>{session.ign}</h1>
                 <div className="badges">
                   {profileBadges.map((b, i) => (
@@ -1103,9 +1122,6 @@ export default function MemberApp({
           {rosterView && (
             <div className="panel-card roster-panel">
               <div className="table-meta roster-filter">
-                <div>
-                  <h3>{t('member.roster')}</h3>
-                </div>
                 <div className="table-meta-right">
                   <Select
                     value={String(rosterCol)}
@@ -1314,17 +1330,14 @@ export default function MemberApp({
 
           {!isDashboard && activeTab && (
             <div className="panel-card sheet-panel">
-              <div className="panel-head">
-                <div>
-                  <h3>{tabText(activeTab.meta.title)}</h3>
-                </div>
-                {showCollectionTip && (
+              {showCollectionTip && (
+                <div className="panel-head">
                   <div className="panel-tip">
                     <IconBulb />
                     <span>{t('member.collectionTip')}</span>
                   </div>
-                )}
-              </div>
+                </div>
+              )}
 
               {!row && (
                 <div className="empty">

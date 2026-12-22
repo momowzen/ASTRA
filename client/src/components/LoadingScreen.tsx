@@ -82,8 +82,9 @@ export default function LoadingScreen({ onDone, onExitStart }: { onDone: () => v
       <div className="intro-stars intro-stars--mid" aria-hidden="true" />
       <div className="intro-frame" aria-hidden="true" />
 
-      <span className="intro-corner intro-corner--tl" aria-hidden="true">ASTRA&nbsp;//&nbsp;BOOT</span>
-      <span className="intro-corner intro-corner--bl" aria-hidden="true">{t('login.secureChannel')}</span>
+      <span className="intro-corner intro-corner--bl" aria-hidden="true">
+        {t('login.secureChannel')}&nbsp;//&nbsp;ASTRA&nbsp;//&nbsp;BOOT
+      </span>
       <span className="intro-corner intro-corner--br" aria-hidden="true" title={`commit ${APP_COMMIT}`}>
         v{APP_VERSION}
       </span>
@@ -106,15 +107,11 @@ export default function LoadingScreen({ onDone, onExitStart }: { onDone: () => v
             draggable={false}
           />
         </h1>
-        <p className="intro-tagline">
-          <span className="intro-tagline-slash">//</span> {t('login.tag')}
-        </p>
 
         <div className="intro-boot" aria-hidden="true">
           <div className="intro-boot-line">INITIALIZING UPLINK</div>
           <div className="intro-boot-line">AUTHENTICATING CHANNEL</div>
           <div className="intro-boot-line">SYNCING GUILD DATA</div>
-          <div className="intro-boot-line intro-boot-line--grant">ACCESS GRANTED</div>
           <div className="intro-progress-row">
             <span className="intro-progress-label">Loading</span>
             <span className="intro-progress-value">{pct}%</span>

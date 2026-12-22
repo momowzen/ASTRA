@@ -157,11 +157,6 @@
   animation: intro-meta-in 0.7s ease 0.35s both;
 }
 
-.intro-corner--tl {
-  top: 26px;
-  left: 28px;
-}
-
 .intro-corner--bl {
   bottom: 26px;
   left: 28px;
@@ -385,18 +380,6 @@
 
 .intro-boot-line:nth-child(3) {
   animation-delay: 2.35s;
-}
-
-.intro-boot-line--grant {
-  animation-delay: 3.05s;
-  color: var(--green);
-  text-shadow: 0 0 14px rgba(127, 191, 155, 0.35);
-}
-
-.intro-boot-line--grant::before {
-  content: '✓';
-  color: var(--green);
-  text-shadow: 0 0 12px rgba(127, 191, 155, 0.6);
 }
 
 @keyframes boot-line-in {

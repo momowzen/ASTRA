@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { RowData, TabData } from '../types';
 import { formatCp, parseCpNumber } from '../utils';
 import { useLang } from '../i18n';
@@ -5,9 +6,10 @@ import { useLang } from '../i18n';
 interface Props {
   tab: TabData;
   rows: RowData[];
+  toolbar?: ReactNode;
 }
 
-export default function CpHistoryView({ tab, rows }: Props) {
+export default function CpHistoryView({ tab, rows, toolbar }: Props) {
   const { t } = useLang();
 
   const header0 = tab.meta.headers[0] || [];
@@ -47,11 +49,7 @@ export default function CpHistoryView({ tab, rows }: Props) {
   return (
     <div className="table-card">
       <div className="table-meta">
-        <div className="table-meta-info">
-          <span>
-            {t('admin.memberRows', { a: sorted.length })}
-          </span>
-        </div>
+        {toolbar}
       </div>
       <div className="table-scroll">
         <table className="grid admin-grid">

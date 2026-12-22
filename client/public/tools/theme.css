@@ -1,74 +1,74 @@
-/* ASTRA - Astral Command theme bridge for the tools workspace.
-   HUD menu: deep astral black, warm bone hairlines, champagne gold. */
+/* ASTRA - Elegant Dark theme bridge for the tools workspace.
+   Midnight velvet, ivory type, warm bone hairlines, champagne gold. */
 
 :root {
-  --void-900: #04070a;
-  --void-800: #070c0e;
-  --void-700: #0a1110;
-  --void-600: #111915;
-  --void-500: #18211c;
-  --void-400: #232f27;
+  --void-900: #07070a;
+  --void-800: #0a0a0e;
+  --void-700: #101015;
+  --void-600: #121218;
+  --void-500: #181820;
+  --void-400: #26262f;
 
-  --astral-purple: #c98a5f;
-  --astral-purple-dim: #8c5a3d;
-  --astral-purple-glow: rgba(224, 190, 122, 0.32);
+  --astral-purple: #d8c19b;
+  --astral-purple-dim: #a98f6b;
+  --astral-purple-glow: rgba(216,193,155, 0.32);
 
-  --deep-space: #060a08;
-  --deep-space-light: #111915;
+  --deep-space: #08080b;
+  --deep-space-light: #121218;
 
-  --electric-cyan: #8fb7a5;
-  --electric-cyan-dim: #4e7565;
-  --electric-cyan-glow: rgba(127, 168, 143, 0.32);
+  --electric-cyan: #a9b0c2;
+  --electric-cyan-dim: #7c8496;
+  --electric-cyan-glow: rgba(169,176,194, 0.32);
 
-  --soft-gold: #ecd6a2;
-  --soft-gold-dim: #96683f;
-  --soft-gold-glow: rgba(236, 214, 162, 0.3);
+  --soft-gold: #ecd2a8;
+  --soft-gold-dim: #a98f6b;
+  --soft-gold-glow: rgba(236,210,168, 0.3);
 
-  --alive-green: #7fbf9b;
-  --alive-green-dim: #4e7565;
-  --alive-green-glow: rgba(127, 191, 155, 0.34);
+  --alive-green: #8fc7ab;
+  --alive-green-dim: #7c8496;
+  --alive-green-glow: rgba(143,199,171, 0.34);
 
-  --soon-orange: #d9a17b;
-  --soon-orange-dim: #8c5a3d;
-  --soon-orange-glow: rgba(217, 161, 123, 0.3);
+  --soon-orange: #ddb283;
+  --soon-orange-dim: #a98f6b;
+  --soon-orange-glow: rgba(221,178,131, 0.3);
 
-  --danger-red: #d9685f;
-  --danger-red-dim: #8b3a35;
-  --danger-red-glow: rgba(217, 104, 95, 0.3);
+  --danger-red: #dd8c96;
+  --danger-red-dim: #7a4a50;
+  --danger-red-glow: rgba(221,140,150, 0.3);
 
-  --killed-slate: #6b746b;
-  --killed-slate-dim: #363b38;
+  --killed-slate: #7c7770;
+  --killed-slate-dim: #3a3733;
 
-  --text-primary: #ece9df;
-  --text-secondary: #a3aa9f;
-  --text-tertiary: #8a948a;
-  --text-muted: #505a52;
+  --text-primary: #f4efe6;
+  --text-secondary: #b3ada2;
+  --text-tertiary: #8f8a81;
+  --text-muted: #5c5750;
 
   /* Warm bone hairlines + HUD corner tick - matches the main app. */
-  --glass-bg: rgba(13, 18, 16, 0.6);
-  --glass-border: rgba(226, 216, 192, 0.13);
-  --glass-border-strong: rgba(226, 216, 192, 0.26);
+  --glass-bg: rgba(16, 16, 21, 0.6);
+  --glass-border: rgba(235, 224, 204, 0.13);
+  --glass-border-strong: rgba(235, 224, 204, 0.26);
   --glass-highlight: rgba(255, 255, 255, 0.05);
-  --tick: rgba(224, 190, 122, 0.6);
+  --tick: rgba(216, 193, 155, 0.6);
 
   --font-display: 'Cinzel', Georgia, serif;
   --font-body: 'Manrope', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
-  --radius-sm: 3px;
-  --radius-md: 4px;
-  --radius-lg: 4px;
-  --radius-xl: 6px;
-  --radius-2xl: 6px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
 
   --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 20px 52px rgba(0, 0, 0, 0.5);
   --shadow-xl: 0 30px 76px rgba(0, 0, 0, 0.58);
-  --shadow-glow: 0 0 24px rgba(236, 214, 162, 0.12);
+  --shadow-glow: 0 0 24px rgba(236,210,168, 0.12);
 }
 
 body {
-  background: #04070a;
+  background: #07070a;
 }
 
 /* When embedded in the main app, let the parent page's backdrop show through
@@ -94,22 +94,22 @@ body {
 
 .bg-canvas {
   background:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(224, 190, 122, 0.09), transparent),
-    radial-gradient(ellipse 60% 40% at 18% 82%, rgba(109, 156, 140, 0.08), transparent),
-    radial-gradient(ellipse 50% 50% at 86% 58%, rgba(201, 138, 95, 0.06), transparent),
-    linear-gradient(180deg, #04070a 0%, #070c0e 44%, #0a1110 100%);
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(216,193,155, 0.09), transparent),
+    radial-gradient(ellipse 60% 40% at 18% 82%, rgba(169,155,184, 0.08), transparent),
+    radial-gradient(ellipse 50% 50% at 86% 58%, rgba(216,193,155, 0.06), transparent),
+    linear-gradient(180deg, #07070a 0%, #0a0a0e 44%, #101015 100%);
 }
 
 .nebula-1 {
-  background: radial-gradient(circle, rgba(224, 190, 122, 0.16), transparent 70%);
+  background: radial-gradient(circle, rgba(216,193,155, 0.16), transparent 70%);
 }
 
 .nebula-2 {
-  background: radial-gradient(circle, rgba(109, 156, 140, 0.18), transparent 70%);
+  background: radial-gradient(circle, rgba(169,155,184, 0.18), transparent 70%);
 }
 
 .nebula-3 {
-  background: radial-gradient(circle, rgba(201, 138, 95, 0.15), transparent 70%);
+  background: radial-gradient(circle, rgba(216,193,155, 0.15), transparent 70%);
 }
 
 ::-webkit-scrollbar {
@@ -118,14 +118,14 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(224, 190, 122, 0.36);
+  background: rgba(216,193,155, 0.36);
   border-radius: 99px;
   border: 0;
   background-clip: padding-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(224, 190, 122, 0.62);
+  background: rgba(216,193,155, 0.62);
   background-clip: padding-box;
 }
 
@@ -140,52 +140,39 @@ body {
 }
 
 *:focus-visible {
-  outline-color: rgba(236, 214, 162, 0.8);
+  outline-color: rgba(236,210,168, 0.8);
 }
 
 .brand-text {
-  background: linear-gradient(120deg, #f5efdd 0%, #ecd6a2 34%, #c69c5d 62%, #8c5a3d 100%);
+  background: linear-gradient(120deg, #fbf7ef 0%, #ecd2a8 34%, #c7ab80 62%, #a98f6b 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  text-shadow: 0 0 30px rgba(236, 214, 162, 0.2);
+  text-shadow: 0 0 30px rgba(236,210,168, 0.2);
   letter-spacing: 0.22em;
 }
 
 .hero-next {
-  background: linear-gradient(150deg, rgba(20, 28, 23, 0.88) 0%, rgba(9, 13, 11, 0.92) 55%, rgba(224, 190, 122, 0.05) 100%);
+  background: linear-gradient(150deg, rgba(24, 24, 30, 0.88) 0%, rgba(10, 10, 13, 0.92) 55%, rgba(216, 193, 155, 0.05) 100%);
 }
 
 .hero-next::before {
   background:
-    radial-gradient(circle at 88% -30%, rgba(224, 190, 122, 0.12), transparent 60%),
-    linear-gradient(90deg, rgba(224, 190, 122, 0.07) 0%, transparent 32%, transparent 70%, rgba(127, 168, 143, 0.05) 100%);
+    radial-gradient(circle at 88% -30%, rgba(216, 193, 155, 0.12), transparent 60%),
+    linear-gradient(90deg, rgba(216, 193, 155, 0.07) 0%, transparent 32%, transparent 70%, rgba(169, 176, 194, 0.05) 100%);
 }
 
 .hero-next::after {
-  /* HUD corner ticks */
-  background:
-    linear-gradient(var(--tick), var(--tick)) left 0 top 0 / 15px 1px,
-    linear-gradient(var(--tick), var(--tick)) left 0 top 0 / 1px 15px,
-    linear-gradient(var(--tick), var(--tick)) right 0 top 0 / 15px 1px,
-    linear-gradient(var(--tick), var(--tick)) right 0 top 0 / 1px 15px,
-    linear-gradient(var(--tick), var(--tick)) left 0 bottom 0 / 15px 1px,
-    linear-gradient(var(--tick), var(--tick)) left 0 bottom 0 / 1px 15px,
-    linear-gradient(var(--tick), var(--tick)) right 0 bottom 0 / 15px 1px,
-    linear-gradient(var(--tick), var(--tick)) right 0 bottom 0 / 1px 15px;
-  background-repeat: no-repeat;
-  height: auto;
-  inset: 0;
-  opacity: 0.9;
+  display: none;
 }
 
 .nav-indicator {
-  background: linear-gradient(135deg, rgba(236, 214, 162, 0.85), rgba(198, 156, 93, 0.65));
-  box-shadow: 0 0 14px rgba(224, 190, 122, 0.3);
+  background: linear-gradient(135deg, rgba(236, 210, 168, 0.85), rgba(199, 171, 128, 0.65));
+  box-shadow: 0 0 14px rgba(216, 193, 155, 0.3);
 }
 
 .nav-btn.active::before {
-  background: linear-gradient(135deg, rgba(236, 214, 162, 0.8), rgba(198, 156, 93, 0.5));
+  background: linear-gradient(135deg, rgba(236, 210, 168, 0.8), rgba(199, 171, 128, 0.5));
 }
 
 .panel,

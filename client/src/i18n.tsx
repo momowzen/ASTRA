@@ -394,6 +394,8 @@ const DICT: Record<string, { en: string; ko: string; ja: string; zh: string }> =
   'boss.inSuffix': { en: '', ko: ' 후', ja: "後", zh: '后' },
   'boss.todaySpawns': { en: "Today's spawns", ko: '오늘의 스폰', ja: "今日のスポーン", zh: '今日刷新' },
   'boss.noSpawnsToday': { en: 'No spawns today', ko: '오늘 스폰 없음', ja: "今日のスポーンなし", zh: '今日无刷新' },
+  'boss.tomorrow': { en: 'Tomorrow', ko: '내일', ja: "明日", zh: '明天' },
+  'boss.noSpawnsTomorrow': { en: 'No spawns tomorrow', ko: '내일 스폰 없음', ja: "明日のスポーンなし", zh: '明日无刷新' },
   'boss.spawned': { en: 'Spawned', ko: '스폰됨', ja: "出現中", zh: '已刷新' },
   'boss.seeding': { en: 'Seeding the boss list…', ko: '보스 목록 생성 중…', ja: "ボスリストを作成中…", zh: '正在生成首领列表…' },
   'boss.noBosses': { en: 'No bosses configured yet.', ko: '아직 설정된 보스가 없습니다.', ja: "まだボスが設定されていません。", zh: '尚未配置首领。' },
