@@ -6335,7 +6335,7 @@ table.grid.dist-table thead th.ign-col {
 .music-visualizer span {
   flex: 1 1 0;
   min-width: 2px;
-  height: calc(3px + var(--v, 0) * 38px);
+  height: calc(3px + var(--v, 0) * var(--bar-max, 38px));
   border-radius: 2px;
   background: linear-gradient(180deg, #f0dfc3, #b09b78);
   opacity: calc(0.35 + var(--v, 0) * 0.65);
@@ -6561,7 +6561,7 @@ table.grid.dist-table thead th.ign-col {
   grid-column: 1 / -1;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1200px) {
   .music-head {
     gap: 10px;
     padding: 12px 12px 8px;
@@ -6651,7 +6651,7 @@ table.grid.dist-table thead th.ign-col {
   display: none;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1200px) {
   .music-mobile-tabs {
     position: sticky;
     top: 0;
@@ -6751,7 +6751,7 @@ table.grid.dist-table thead th.ign-col {
   border-top-color: #ecd9ba;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1200px) {
   .music-dock .music-control--play {
     width: 30px;
     height: 30px;
@@ -6776,7 +6776,7 @@ table.grid.dist-table thead th.ign-col {
   color: #f6ead3;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1200px) {
   .music-dock .music-range--volume {
     width: 56px;
   }
@@ -6820,5 +6820,78 @@ table.grid.dist-table thead th.ign-col {
 
   .music-stage .music-cover-wrap {
     width: min(100%, clamp(160px, 30vh, 260px));
+  }
+}
+
+/* Half-size desktop: the stage takes exactly the free height (not its
+   content height) and the cover scales with the viewport so everything fits
+   centred above the dock. */
+@media (max-width: 1200px) {
+  .music-shell:not(.is-mobile-lyrics):not(.is-mobile-tracks) .music-stage {
+    flex: 1 1 0;
+    min-height: 0;
+    justify-content: center;
+  }
+
+  .music-stage .music-cover-wrap {
+    width: min(100%, clamp(110px, 20vh, 220px));
+  }
+}
+
+@media (max-width: 1200px) {
+  .music-layout {
+    padding-bottom: 140px;
+  }
+}
+
+/* Half-size desktop: the stage reaches down to the player dock, and on
+   shorter windows its contents scale down (scrolling as a last resort). */
+@media (max-width: 1200px) {
+  .music-layout {
+    padding-bottom: 136px;
+  }
+
+  .music-shell:not(.is-mobile-lyrics):not(.is-mobile-tracks) .music-stage {
+    flex: 1 1 0;
+    min-height: 0;
+    justify-content: center;
+    gap: clamp(6px, 1.2vh, 12px);
+    overflow-y: auto;
+  }
+
+  .music-stage .music-cover-wrap {
+    width: min(100%, clamp(120px, 24vh, 260px));
+  }
+
+  .music-stage .music-now-info h3 {
+    font-size: clamp(16px, 3vh, 30px);
+  }
+
+  .music-visualizer {
+    height: clamp(24px, 5vh, 44px);
+    gap: clamp(2px, 0.25vh, 3px);
+  }
+
+  .music-visualizer span {
+    --bar-max: clamp(16px, 3.6vh, 38px);
+  }
+}
+
+/* Half-size desktop: the cover grows to soak up the free height, staying a
+   square of the smaller dimension (no awkward empty band under the bars). */
+@media (min-width: 901px) and (max-width: 1200px) {
+  .music-shell:not(.is-fs) .music-stage .music-cover-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    container-type: size;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .music-shell:not(.is-fs) .music-stage .music-cover {
+    width: min(100cqw, 100cqh);
+    height: min(100cqw, 100cqh);
   }
 }
