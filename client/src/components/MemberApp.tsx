@@ -41,10 +41,11 @@ function prettyTitle(title: string): string {
 
 const ROSTER_COLS = [
   { key: 'ign', label: 'IGN' },
+  { key: 'mainWeapon', label: 'WEAPON' },
+  { key: 'cp', label: 'CP' },
+  { key: 'guild', label: 'GUILD' },
   { key: 'role', label: 'ROLE' },
   { key: 'status', label: 'STATUS' },
-  { key: 'guild', label: 'GUILD' },
-  { key: 'cp', label: 'CP' },
 ] as const;
 
 const ROSTER_FILTER_COLS = ROSTER_COLS.filter((c) => c.key !== 'ign');
@@ -708,11 +709,6 @@ export default function MemberApp({
     return rosterMembers.filter((m) => (m[key] || '').trim() === rosterVal);
   }, [rosterMembers, rosterCol, rosterVal]);
 
-  const rosterIgnWidth = useMemo(() => {
-    const max = rosterMembers.reduce((m, r) => Math.max(m, (r.ign || '').length), 0);
-    return max > 0 ? `${Math.max(4, max + 2)}ch` : undefined;
-  }, [rosterMembers]);
-
   const leaderboard = data.leaderboard ?? [];
   const lbTop = leaderboard[0]?.points ?? 0;
   const lbThreshold = lbTop > 0 ? Math.max(1, Math.round(lbTop * 0.4)) : 0;
@@ -1112,7 +1108,7 @@ export default function MemberApp({
                   <thead>
                     <tr className="labels single">
                       {ROSTER_COLS.map((c, i) => (
-                        <th key={c.key} className={i === 0 ? 'ign-col' : ''} style={i === 0 && rosterIgnWidth ? { width: rosterIgnWidth } : undefined}>
+                        <th key={c.key} className={i === 0 ? 'ign-col' : ''}>
                           {colLabel(c.label, t, lang)}
                         </th>
                       ))}
@@ -1121,7 +1117,7 @@ export default function MemberApp({
                   <tbody>
                     {rosterRows.map((m, i) => (
                       <tr key={m.ign}>
-                        <td className="ign-col" style={rosterIgnWidth ? { width: rosterIgnWidth } : undefined}>
+                        <td className="ign-col">
                           <div
                             className="cell roster-name roster-ign-click"
                             role="button"
@@ -1144,6 +1140,17 @@ export default function MemberApp({
                           </div>
                         </td>
                         <td>
+                          <div className="cell">{m.mainWeapon ? valueLabel(m.mainWeapon, t, lang) : '—'}</div>
+                        </td>
+                        <td>
+                          <div className="cell cp-value">{m.cp ? formatCp(m.cp) : '—'}</div>
+                        </td>
+                        <td>
+                          <div className="cell" style={{ color: optionColor(m.guild) }}>
+                            {m.guild ? valueLabel(m.guild, t, lang) : '—'}
+                          </div>
+                        </td>
+                        <td>
                           <div className="cell" style={{ color: optionColor(m.role) }}>
                             {m.role ? valueLabel(m.role, t, lang) : '—'}
                           </div>
@@ -1152,14 +1159,6 @@ export default function MemberApp({
                           <div className="cell" style={{ color: optionColor(m.status) }}>
                             {m.status ? valueLabel(m.status, t, lang) : '—'}
                           </div>
-                        </td>
-                        <td>
-                          <div className="cell" style={{ color: optionColor(m.guild) }}>
-                            {m.guild ? valueLabel(m.guild, t, lang) : '—'}
-                          </div>
-                        </td>
-                        <td>
-                          <div className="cell cp-value">{m.cp ? formatCp(m.cp) : '—'}</div>
                         </td>
                       </tr>
                     ))}

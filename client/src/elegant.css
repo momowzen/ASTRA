@@ -6122,3 +6122,23 @@ table.grid.dist-table thead th.ign-col {
 .overview-row > .panel-card + .panel-card {
   margin-top: 0;
 }
+
+/* Member roster: all six columns share the width evenly. */
+.roster-grid {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 620px;
+}
+
+.roster-grid th,
+.roster-grid td,
+.roster-grid th.ign-col,
+.roster-grid td.ign-col {
+  width: 16.667%;
+  white-space: nowrap;
+}
+
+.roster-grid td .roster-name {
+  min-width: 0;
+  overflow: hidden;
+}
