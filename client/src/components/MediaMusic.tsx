@@ -226,21 +226,32 @@ export default function MediaMusic({
 
   /* The lyrics fill the stage above the player without moving it: the hidden
      cover keeps the layout, and the lyrics take exactly the space from the
-     top of the player stage down to the track info. */
+     top of the music shell down to the track info. In fullscreen they are
+     centered over the whole view instead. */
   useLayoutEffect(() => {
-    if (!lyricsOpen) return;
+    const box = lyricsRef.current;
+    if (!lyricsOpen || !box) return;
     const update = () => {
-      const now = nowRef.current;
+      const shell = box.offsetParent as HTMLElement | null;
+      if (!shell) return;
+      if (fs) {
+        const bar = nowRef.current;
+        box.style.height = '';
+        box.style.bottom = bar
+          ? `${Math.max(0, Math.round(shell.getBoundingClientRect().bottom - bar.getBoundingClientRect().top + 12))}px`
+          : '';
+        return;
+      }
+      box.style.bottom = '';
       const info = infoRef.current;
-      const box = lyricsRef.current;
-      if (!now || !info || !box) return;
-      const height = Math.max(0, Math.round(info.getBoundingClientRect().top - now.getBoundingClientRect().top - 8));
+      if (!info) return;
+      const height = Math.max(0, Math.round(info.getBoundingClientRect().top - shell.getBoundingClientRect().top - 8));
       box.style.height = `${height}px`;
     };
     update();
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
-  }, [lyricsOpen]);
+  }, [lyricsOpen, fs]);
   const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
   const isMuted = muted || volume === 0;
   const volumePct = (isMuted ? 0 : volume) * 100;
@@ -267,7 +278,6 @@ export default function MediaMusic({
 
   const enterFs = useCallback(() => {
     setMobileListOpen(false);
-    setLyricsOpen(false);
     setFs(true);
     setFsList(false);
     setFsChrome(true);
@@ -848,28 +858,6 @@ export default function MediaMusic({
                 </div>
               </div>
 
-              {lyricsOpen && (
-                <div className="music-lyrics-inline" ref={lyricsRef}>
-                  <div className="music-lyrics-inline-head">
-                    <span className="music-kicker">{t('media.lyrics')}</span>
-                  </div>
-                  <div className="music-lyrics-inline-body">
-                    {lyricsLoading ? (
-                      <div className="music-lyrics-state">
-                        <span className="music-spinner" aria-hidden="true" />
-                        <span>{t('media.loadingLyrics')}</span>
-                      </div>
-                    ) : lyricsText ? (
-                      <pre className="music-lyrics-text">{lyricsText}</pre>
-                    ) : (
-                      <div className="music-lyrics-state music-lyrics-state--empty">
-                        {t('media.lyricsUnavailable')}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
               <div className="music-now-info" ref={infoRef}>
                 <div className="music-track-copy">
                   <span className="music-kicker">{t('media.nowPlaying')}</span>
@@ -1152,6 +1140,28 @@ export default function MediaMusic({
                 )}
               </div>
             </aside>
+          </div>
+        )}
+
+        {lyricsOpen && tracks.length > 0 && (
+          <div className="music-lyrics-inline" ref={lyricsRef}>
+            <div className="music-lyrics-inline-head">
+              <span className="music-kicker">{t('media.lyrics')}</span>
+            </div>
+            <div className="music-lyrics-inline-body">
+              {lyricsLoading ? (
+                <div className="music-lyrics-state">
+                  <span className="music-spinner" aria-hidden="true" />
+                  <span>{t('media.loadingLyrics')}</span>
+                </div>
+              ) : lyricsText ? (
+                <pre className="music-lyrics-text">{lyricsText}</pre>
+              ) : (
+                <div className="music-lyrics-state music-lyrics-state--empty">
+                  {t('media.lyricsUnavailable')}
+                </div>
+              )}
+            </div>
           </div>
         )}
 
