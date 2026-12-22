@@ -268,6 +268,7 @@ const DICT: Record<string, { en: string; ko: string; ja: string; zh: string }> =
   'member.couldNotChangeUsername': { en: 'Could not change username', ko: '아이디를 변경할 수 없습니다', ja: "ユーザー名を変更できませんでした", zh: '无法修改用户名' },
   'member.couldNotSave': { en: 'Could not save', ko: '저장할 수 없습니다', ja: "保存できませんでした", zh: '无法保存' },
 
+  'media.guildAnthem': { en: 'Guild Anthem', ko: '길드 앤섬', ja: 'ギルドアンセム', zh: '公会会歌' },
   'media.nowPlaying': { en: 'Now playing', ko: '지금 재생 중', ja: "再生中", zh: '正在播放' },
   'media.tracks': { en: 'Tracks', ko: '트랙', ja: "トラック", zh: '曲目' },
   'media.showTracks': { en: 'Show tracks', ko: '트랙 보기', ja: "トラックを表示", zh: '显示曲目' },

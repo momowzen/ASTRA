@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { ApiError, apiBase, getLyrics, getMedia } from '../api';
 import type { MediaResponse } from '../types';
 import { useLang } from '../i18n';
 import { IconClose, IconMusic, IconRefresh, IconSearch } from './icons';
 import MusicStarfield from './MusicStarfield';
+import MusicVisualizer from './MusicVisualizer';
 
 function IconPlay() {
   return (
@@ -99,17 +100,6 @@ function IconChevronDown() {
   );
 }
 
-function IconExpand() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 9V4h5" />
-      <path d="M20 9V4h-5" />
-      <path d="M4 15v5h5" />
-      <path d="M20 15v5h-5" />
-    </svg>
-  );
-}
-
 function IconCompress() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -165,7 +155,6 @@ export default function MediaMusic({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
-  const [searchOpen, setSearchOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [buffering, setBuffering] = useState(false);
@@ -184,61 +173,45 @@ export default function MediaMusic({
   const [repeat, setRepeat] = useState<'off' | 'all' | 'one'>('off');
   const [streamError, setStreamError] = useState(false);
   const [durations, setDurations] = useState<Record<string, number>>({});
-  const [mobileListOpen, setMobileListOpen] = useState(false);
   const [fs, setFs] = useState(false);
   const [fsList, setFsList] = useState(false);
   const [fsChrome, setFsChrome] = useState(true);
   const fsChromeTimer = useRef<number | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const searchRef = useRef<HTMLDivElement>(null);
-  const listRef = useRef<HTMLDivElement>(null);
   const autoPlayRef = useRef(false);
   const backgroundPlayRef = useRef(backgroundPlay);
   const resumeOnVisibleRef = useRef(false);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const sourceRef = useRef<MediaElementAudioSourceNode | null>(null);
-  const [lyricsOpen, setLyricsOpen] = useState(false);
   const [lyricsLoading, setLyricsLoading] = useState(false);
   const [lyricsText, setLyricsText] = useState<string | null>(null);
   const lyricsReqRef = useRef(0);
-  const lyricsForRef = useRef<string | null>(null);
-  const nowRef = useRef<HTMLDivElement>(null);
-  const infoRef = useRef<HTMLDivElement>(null);
-  const lyricsRef = useRef<HTMLDivElement>(null);
+  const [mobileTab, setMobileTab] = useState<'player' | 'lyrics' | 'tracks'>('player');
 
   const tracks = useMemo(() => library?.tracks ?? [], [library]);
   const current = tracks[index] ?? null;
   const currentStream = current ? `${apiBase()}${current.stream}` : undefined;
 
-  /* Lyrics belong to the current track: close the sheet and drop the cached
-     text when the track changes. */
+  /* Lyrics for the current track load into the lyrics card automatically. */
   useEffect(() => {
-    lyricsReqRef.current += 1;
-    lyricsForRef.current = null;
-    setLyricsOpen(false);
-    setLyricsLoading(false);
+    const id = current?.id;
+    if (!id) return;
+    const req = ++lyricsReqRef.current;
+    setLyricsLoading(true);
     setLyricsText(null);
+    getLyrics(id)
+      .then((res) => {
+        if (lyricsReqRef.current !== req) return;
+        setLyricsText(res.lyrics);
+      })
+      .catch(() => {
+        if (lyricsReqRef.current === req) setLyricsText(null);
+      })
+      .finally(() => {
+        if (lyricsReqRef.current === req) setLyricsLoading(false);
+      });
   }, [current?.id]);
-
-  /* The lyrics fill the stage above the player without moving it: the hidden
-     cover keeps the layout, and the lyrics take exactly the space from the
-     top of the player stage down to the track info. */
-  useLayoutEffect(() => {
-    if (!lyricsOpen) return;
-    const update = () => {
-      const now = nowRef.current;
-      const info = infoRef.current;
-      const box = lyricsRef.current;
-      if (!now || !info || !box) return;
-      const height = Math.max(0, Math.round(info.getBoundingClientRect().top - now.getBoundingClientRect().top - 8));
-      box.style.height = `${height}px`;
-    };
-    update();
-    window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
-  }, [lyricsOpen]);
   const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
   const isMuted = muted || volume === 0;
   const volumePct = (isMuted ? 0 : volume) * 100;
@@ -254,25 +227,14 @@ export default function MediaMusic({
       '--cover-hue-2': `${(hue + 58) % 360}`,
     } as CSSProperties;
   }, [current?.id]);
-  const fabBounceStyle = useMemo(
-    () =>
-      ({
-        '--music-fab-delay': `${(0.15 + Math.random() * 0.9).toFixed(2)}s`,
-        '--music-fab-duration': `${(2.1 + Math.random() * 1.1).toFixed(2)}s`,
-      }) as CSSProperties,
-    [],
-  );
 
   const enterFs = useCallback(() => {
-    setMobileListOpen(false);
-    setLyricsOpen(false);
     setFs(true);
     setFsList(false);
     setFsChrome(true);
   }, []);
 
   const exitFs = useCallback(() => {
-    setMobileListOpen(false);
     setFs(false);
     setFsList(false);
     setFsChrome(true);
@@ -296,10 +258,7 @@ export default function MediaMusic({
       setBuffering(false);
       setStreamError(false);
       setDurations({});
-      setMobileListOpen(false);
-      setSearchOpen(false);
       setQuery('');
-      searchInputRef.current?.blur();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : '');
     } finally {
@@ -338,13 +297,10 @@ export default function MediaMusic({
 
   useEffect(() => {
     if (active) return;
-    setMobileListOpen(false);
-    setSearchOpen(false);
     setQuery('');
     setFs(false);
     setFsList(false);
     setFsChrome(true);
-    searchInputRef.current?.blur();
   }, [active]);
 
   useEffect(() => {
@@ -361,8 +317,6 @@ export default function MediaMusic({
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
-      // Let an open search field swallow the first Escape.
-      if (searchOpen) return;
       event.preventDefault();
       exitFs();
     };
@@ -380,35 +334,7 @@ export default function MediaMusic({
         fsChromeTimer.current = null;
       }
     };
-  }, [fs, searchOpen, exitFs]);
-
-  useEffect(() => {
-    if (!searchOpen) return;
-    const id = window.setTimeout(() => searchInputRef.current?.focus(), 80);
-    return () => window.clearTimeout(id);
-  }, [searchOpen]);
-
-  useEffect(() => {
-    if (!searchOpen) return;
-    const close = () => {
-      setSearchOpen(false);
-      setQuery('');
-      searchInputRef.current?.blur();
-    };
-    const onClickOutside = (event: MouseEvent) => {
-      if (searchRef.current?.contains(event.target as Node)) return;
-      close();
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') close();
-    };
-    document.addEventListener('click', onClickOutside);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('click', onClickOutside);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [searchOpen]);
+  }, [fs, exitFs]);
 
   useEffect(() => {
     const onVisibility = () => {
@@ -682,56 +608,6 @@ export default function MediaMusic({
     setRepeat((value) => (value === 'off' ? 'all' : value === 'all' ? 'one' : 'off'));
   }
 
-  function toggleSearch() {
-    if (searchOpen) {
-      setSearchOpen(false);
-      setQuery('');
-      searchInputRef.current?.blur();
-      return;
-    }
-    setSearchOpen(true);
-  }
-
-  function clearSearch() {
-    setQuery('');
-    searchInputRef.current?.focus();
-  }
-
-  function showTracks() {
-    setMobileListOpen(true);
-  }
-
-  async function toggleLyrics() {
-    if (lyricsOpen) {
-      setLyricsOpen(false);
-      return;
-    }
-    setLyricsOpen(true);
-    const id = current?.id;
-    if (!id || lyricsForRef.current === id) return;
-    const req = ++lyricsReqRef.current;
-    setLyricsLoading(true);
-    setLyricsText(null);
-    try {
-      const res = await getLyrics(id);
-      if (lyricsReqRef.current !== req) return;
-      lyricsForRef.current = id;
-      setLyricsText(res.lyrics);
-    } catch {
-      if (lyricsReqRef.current === req) setLyricsText(null);
-    } finally {
-      if (lyricsReqRef.current === req) setLyricsLoading(false);
-    }
-  }
-
-  function hideTracks() {
-    setMobileListOpen(false);
-    setFsList(false);
-    setSearchOpen(false);
-    setQuery('');
-    searchInputRef.current?.blur();
-  }
-
   function toggleBackgroundPlay() {
     const next = !backgroundPlay;
     backgroundPlayRef.current = next;
@@ -748,11 +624,37 @@ export default function MediaMusic({
   return (
     <section className={`music-view${active ? '' : ' is-hidden'}`} aria-hidden={active ? undefined : true}>
       <div
-        className={`panel-card music-shell${mobileListOpen ? ' is-list-open' : ''}${fs ? ' is-fs' : ''}${
-          fs && !fsChrome ? ' is-idle' : ''
-        }${fs && fsList ? ' is-fs-list' : ''}`}
+        className={`panel-card music-shell${fs ? ' is-fs' : ''}${fs && !fsChrome ? ' is-idle' : ''}${
+          fs && fsList ? ' is-fs-list' : ''
+        }${mobileTab === 'lyrics' ? ' is-mobile-lyrics' : ''}${mobileTab === 'tracks' ? ' is-mobile-tracks' : ''}`}
       >
+        {/* Kept for now - replaced by the new bars visualizer under the track title.
         {active && <MusicStarfield analyserRef={analyserRef} playing={playing} />}
+        */}
+
+        <div className="music-head">
+          <h2 className="music-head-title">{library?.folder || 'ASTRA SONGS'}</h2>
+          <div className="music-head-search" role="search">
+            <IconSearch />
+            <input
+              value={query}
+              autoComplete="off"
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t('media.searchPh')}
+              aria-label={t('media.searchPh')}
+            />
+            {query.trim() !== '' && (
+              <button
+                type="button"
+                className="music-search-clear"
+                aria-label={t('common.clear')}
+                onClick={() => setQuery('')}
+              >
+                <IconClose />
+              </button>
+            )}
+          </div>
+        </div>
 
         {loading ? (
           <div className="music-state music-state--loading">
@@ -780,8 +682,34 @@ export default function MediaMusic({
           </div>
         ) : (
           <div className="music-layout">
-            <div className="music-now" ref={nowRef}>
-              <div className={`music-cover-wrap${lyricsOpen ? ' is-ghost' : ''}`} aria-hidden={lyricsOpen || undefined}>
+            <div className="music-mobile-tabs" role="tablist" aria-label={t('media.tracks')}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mobileTab === 'player'}
+                onClick={() => setMobileTab('player')}
+              >
+                {t('media.nowPlaying')}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mobileTab === 'lyrics'}
+                onClick={() => setMobileTab('lyrics')}
+              >
+                {t('media.lyrics')}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mobileTab === 'tracks'}
+                onClick={() => setMobileTab('tracks')}
+              >
+                {t('media.tracks')}
+              </button>
+            </div>
+            <div className="music-stage">
+              <div className="music-cover-wrap">
                 <div className="music-cover" style={coverStyle}>
                   <img src="./assets/astra-crest.png" alt="" />
                   <span className="music-cover-label">ASTRA</span>
@@ -789,35 +717,44 @@ export default function MediaMusic({
                 </div>
               </div>
 
-              {lyricsOpen && (
-                <div className="music-lyrics-inline" ref={lyricsRef}>
-                  <div className="music-lyrics-inline-head">
-                    <span className="music-kicker">{t('media.lyrics')}</span>
-                  </div>
-                  <div className="music-lyrics-inline-body">
-                    {lyricsLoading ? (
-                      <div className="music-lyrics-state">
-                        <span className="music-spinner" aria-hidden="true" />
-                        <span>{t('media.loadingLyrics')}</span>
-                      </div>
-                    ) : lyricsText ? (
-                      <pre className="music-lyrics-text">{lyricsText}</pre>
-                    ) : (
-                      <div className="music-lyrics-state music-lyrics-state--empty">
-                        {t('media.lyricsUnavailable')}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              <div className="music-now-info" ref={infoRef}>
-                <div className="music-track-copy">
-                  <span className="music-kicker">{t('media.nowPlaying')}</span>
-                  <h3>{current?.title || '—'}</h3>
-                </div>
+              <div className="music-now-info">
+                <span className="music-kicker">{t('media.nowPlaying')}</span>
+                <h3>{current?.title || '—'}</h3>
               </div>
 
+              <MusicVisualizer analyserRef={analyserRef} playing={playing} />
+            </div>
+
+            <section className="music-lyrics-card" aria-label={t('media.lyrics')}>
+              <div className="music-lyrics-head">
+                <h3>{t('media.lyrics')}</h3>
+              </div>
+              <div className="music-lyrics-body">
+                {lyricsLoading ? (
+                  <div className="music-lyrics-state">
+                    <span className="music-spinner" aria-hidden="true" />
+                    <span>{t('media.loadingLyrics')}</span>
+                  </div>
+                ) : lyricsText ? (
+                  <pre className="music-lyrics-text">{lyricsText}</pre>
+                ) : (
+                  <div className="music-lyrics-state music-lyrics-state--empty">
+                    {t('media.lyricsUnavailable')}
+                  </div>
+                )}
+              </div>
+            </section>
+
+              <div className="music-dock">
+                <div className="music-dock-track">
+                  <span className="music-dock-thumb" aria-hidden="true">
+                    {(current?.title || 'A').trim().charAt(0).toUpperCase()}
+                  </span>
+                  <div className="music-dock-copy">
+                    <strong>{current?.title || '—'}</strong>
+                    <span>{current?.artist || 'ASTRA'}</span>
+                  </div>
+                </div>
               <div className="music-progress">
                 <div className="music-progress-row">
                   <span>{formatTime(currentTime)}</span>
@@ -876,18 +813,6 @@ export default function MediaMusic({
               </div>
 
               <div className="music-volume">
-                {!fs && (
-                  <button
-                    type="button"
-                    className={`music-lyrics-btn${lyricsOpen ? ' is-on' : ''}`}
-                    aria-pressed={lyricsOpen}
-                    aria-label={lyricsOpen ? t('media.hideLyrics') : t('media.lyrics')}
-                    title={lyricsOpen ? t('media.hideLyrics') : t('media.lyrics')}
-                    onClick={() => void toggleLyrics()}
-                  >
-                    {t('media.lyrics')}
-                  </button>
-                )}
                 <button
                   type="button"
                   className="music-volume-btn"
@@ -930,17 +855,6 @@ export default function MediaMusic({
                 >
                   BG
                 </button>
-                {tracks.length > 0 && !fs && (
-                  <button
-                    type="button"
-                    className="music-fs-btn music-fs-btn--icon"
-                    aria-label={t('media.fullscreen')}
-                    title={t('media.fullscreen')}
-                    onClick={enterFs}
-                  >
-                    <IconExpand />
-                  </button>
-                )}
               </div>
 
               {fs && (
@@ -996,64 +910,12 @@ export default function MediaMusic({
               />
             </div>
 
-            <aside
-              id="music-track-list"
-              className="music-playlist"
-            >
+            <aside id="music-track-list" className="music-playlist">
               <div className="music-playlist-head">
                 <h3>{t('media.tracks')}</h3>
-                <div className="music-playlist-actions">
-                  <div
-                    ref={searchRef}
-                    className={`music-search-expand${searchOpen ? ' is-open' : ''}`}
-                    role="search"
-                  >
-                    <input
-                      id="music-search"
-                      ref={searchInputRef}
-                      value={query}
-                      tabIndex={searchOpen ? 0 : -1}
-                      aria-hidden={searchOpen ? undefined : true}
-                      autoComplete="off"
-                      onChange={(e) => setQuery(e.target.value)}
-                      placeholder={t('media.searchPh')}
-                      aria-label={t('media.searchPh')}
-                    />
-                    {query.trim() !== '' && (
-                      <button
-                        type="button"
-                        className="music-search-clear"
-                        aria-label={t('common.clear')}
-                        onClick={clearSearch}
-                      >
-                        <IconClose />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="music-search-toggle"
-                      aria-label={searchOpen ? t('media.closeSearch') : t('media.searchPh')}
-                      aria-expanded={searchOpen}
-                      aria-controls="music-search"
-                      title={searchOpen ? t('media.closeSearch') : t('media.searchPh')}
-                      onClick={toggleSearch}
-                    >
-                      <IconSearch />
-                    </button>
-                  </div>
-                  <button
-                    type="button"
-                    className="music-list-hide"
-                    aria-label={t('media.hideTracks')}
-                    title={t('media.hideTracks')}
-                    onClick={hideTracks}
-                  >
-                    <IconChevronDown />
-                  </button>
-                </div>
               </div>
 
-              <div className="music-list" ref={listRef}>
+              <div className="music-list">
                 {filtered.length === 0 ? (
                   <div className="music-list-empty">{t('media.noResults')}</div>
                 ) : (
@@ -1091,22 +953,6 @@ export default function MediaMusic({
               </div>
             </aside>
           </div>
-        )}
-
-        {!loading && !error && tracks.length > 0 && (
-          <button
-            type="button"
-            className={`music-list-fab${mobileListOpen ? ' is-off' : ''}`}
-            aria-label={t('media.showTracks')}
-            aria-controls="music-track-list"
-            aria-hidden={mobileListOpen || undefined}
-            title={t('media.showTracks')}
-            style={fabBounceStyle}
-            disabled={mobileListOpen}
-            onClick={showTracks}
-          >
-            <IconChevronUp />
-          </button>
         )}
 
         {fs && (
