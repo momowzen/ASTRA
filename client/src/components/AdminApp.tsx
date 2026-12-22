@@ -903,7 +903,7 @@ export default function AdminApp({
             </h2>
           </div>
           <div className="grow" />
-          <TopbarBossTracker enabled={true} dropdown={true} />
+          <TopbarBossTracker enabled={!rosterView} dropdown={true} />
           <span className={`live ${live === 'live' ? '' : live}`}>
             <span className="dot" />
             <span className="live-text">{liveNote}</span>
@@ -938,14 +938,11 @@ export default function AdminApp({
             <div className="table-card">
             <div className="table-meta">
               {sheetToolbar}
-              {!isDistH && (
+              {isBasic && (
                 <div className="table-meta-right">
-                  <span className="muted">{t('admin.editHint')}</span>
-                  {isBasic && (
-                    <button className="btn btn-ghost btn-sm tip-btn" onClick={() => setTipOpen(true)}>
-                      <IconBulb /> {t('admin.tip')}
-                    </button>
-                  )}
+                  <button className="btn btn-ghost btn-sm tip-btn" onClick={() => setTipOpen(true)}>
+                    <IconBulb /> {t('admin.tip')}
+                  </button>
                 </div>
               )}
             </div>

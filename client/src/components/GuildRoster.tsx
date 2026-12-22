@@ -3,7 +3,8 @@ import type { DataResponse, TabData } from '../types';
 import { attendanceStats, buildColumns, formatCp } from '../utils';
 import type { AttendanceStats } from '../utils';
 import { useLang } from '../i18n';
-import { valueLabel } from '../display';
+import { bossLabel, valueLabel } from '../display';
+import { computeNextSpawn, formatRemaining, useBossData } from '../bossSchedule';
 import AnimatedNumber from './AnimatedNumber';
 import Avatar from './Avatar';
 import { IconGem, IconTrendingUp, IconTrophy, IconUsers } from './icons';
@@ -121,8 +122,6 @@ function AttendancePanel({ stats }: { stats: AttendanceStats | null }) {
           <h3>{t('roster.attendanceTitle')}</h3>
         </div>
       </div>
-      <div className="attendance-caption">{t('roster.attendanceCycle')}</div>
-
       <div className="attendance-ring" role="img" aria-label={aria} title={aria}>
         <svg className="attendance-donut" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
           <defs>
@@ -158,32 +157,114 @@ function AttendancePanel({ stats }: { stats: AttendanceStats | null }) {
       </div>
 
       {stats && stats.slots > 0 ? (
-        <ul className="attendance-legend">
-          <li>
-            <span className="att-dot attended" aria-hidden="true" />
+        <div className="attendance-totals">
+          <div className="attendance-total">
             <span>{t('roster.attended')}</span>
             <strong>
               <AnimatedNumber value={stats.attended} />
             </strong>
-          </li>
-          <li>
-            <span className="att-dot missed" aria-hidden="true" />
+          </div>
+          <div className="attendance-total">
             <span>{t('roster.missed')}</span>
             <strong>
               <AnimatedNumber value={stats.missed} />
             </strong>
-          </li>
-        </ul>
+          </div>
+        </div>
       ) : (
         <div className="attendance-empty">
           {stats ? t('roster.attendanceEmpty') : t('roster.attendanceNoRoster')}
         </div>
       )}
+    </div>
+  );
+}
 
-      {stats && (
-        <div className="attendance-footer">
-          {t('roster.attendanceFooter', { kills: stats.kills, members: stats.members })}
+function RecentActivityPanel({ basic, attendance }: { basic?: TabData; attendance?: TabData }) {
+  const { t, lang } = useLang();
+  const entries = useMemo(() => {
+    if (!attendance) return [];
+    const members = new Set(
+      (basic?.rows ?? []).map((r) => (r.cells[0] ?? '').trim().toLowerCase()).filter(Boolean),
+    );
+    const headers = attendance.meta.headers[0] ?? [];
+    const width = Math.max(attendance.meta.columnCount, headers.length);
+    const cols: number[] = [];
+    for (let i = 2; i < width; i++) {
+      if (String(headers[i] ?? '').trim()) cols.push(i);
+    }
+    return cols
+      .slice(-6)
+      .reverse()
+      .map((col) => {
+        let attended = 0;
+        for (const row of attendance.rows) {
+          const ign = (row.cells[0] ?? '').trim().toLowerCase();
+          if (!ign || (members.size > 0 && !members.has(ign))) continue;
+          if ((row.cells[col] ?? '').trim()) attended += 1;
+        }
+        return { boss: String(headers[col]).trim(), attended };
+      });
+  }, [basic, attendance]);
+
+  return (
+    <div className="panel-card recent-activity-panel">
+      <div className="panel-head">
+        <div>
+          <h3>{t('roster.recentActivity')}</h3>
         </div>
+      </div>
+      {entries.length > 0 ? (
+        <ul className="recent-list">
+          {entries.map((e, i) => (
+            <li key={`${e.boss}-${i}`}>
+              <span className="recent-boss">{bossLabel(e.boss, t, lang)}</span>
+              <span className="recent-count">{t('roster.attendedCount', { n: e.attended })}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="empty">{t('roster.noData')}</div>
+      )}
+    </div>
+  );
+}
+
+function NextSpawnPanel() {
+  const { t, lang } = useLang();
+  const { timers, now } = useBossData(true);
+  const next = useMemo(() => computeNextSpawn(timers, now), [timers, now]);
+  return (
+    <div className="panel-card next-spawn-panel">
+      {next && (
+        <img
+          className="next-spawn-bg"
+          src={`./tools/assets/${next.boss.id}.png`}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          onError={(e) => {
+            e.currentTarget.style.display = 'none';
+          }}
+        />
+      )}
+      <div className="panel-head">
+        <div>
+          <h3>{t('boss.nextSpawn')}</h3>
+        </div>
+      </div>
+      {next ? (
+        <div className="next-spawn">
+          <strong className="next-spawn-name">{bossLabel(next.boss.name, t, lang)}</strong>
+          <span className="next-spawn-time">
+            {t('boss.inPrefix')}
+            {formatRemaining(Math.max(0, next.at - now))}
+            {t('boss.inSuffix')}
+          </span>
+          <span className="next-spawn-note">{t('roster.beReady')}</span>
+        </div>
+      ) : (
+        <div className="empty">{t('roster.noData')}</div>
       )}
     </div>
   );
@@ -230,28 +311,9 @@ export default function GuildRoster({ data }: Props) {
     () => [...withCp].sort((a, b) => b.cp - a.cp || a.ign.localeCompare(b.ign)),
     [withCp],
   );
+  const cpHalf = Math.ceil(cpRank.length / 2);
 
   const weaponSummary = useMemo(() => columnSummary(equipment, 'MAIN WEAPON'), [equipment]);
-  const roleSummary = useMemo(() => columnSummary(basic, 'ROLE'), [basic]);
-  const statusSummary = useMemo(() => columnSummary(basic, 'STATUS'), [basic]);
-
-  const guildSummary = useMemo(() => {
-    const empty = { rows: [] as { label: string; value: number; count: string }[] };
-    if (!basic) return empty;
-    const col = buildColumns(basic.meta).find((c) => c.label.trim().toUpperCase() === 'GUILD');
-    if (!col) return empty;
-    const counts = new Map<string, number>();
-    for (const r of basic.rows) {
-      const v = (r.cells[col.index] ?? '').trim();
-      if (v) counts.set(v, (counts.get(v) ?? 0) + 1);
-    }
-    const opts = (basic.meta.options?.[col.index] ?? []).map((o) => o.trim()).filter(Boolean);
-    const names = opts.length ? opts : [...counts.keys()];
-    const rows = [...new Set(names)]
-      .map((name) => ({ label: name, value: counts.get(name) ?? 0, count: String(counts.get(name) ?? 0) }))
-      .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
-    return { rows };
-  }, [basic]);
 
   return (
     <div className="roster-view">
@@ -288,16 +350,16 @@ export default function GuildRoster({ data }: Props) {
         </div>
       </div>
 
-      <div className="roster-main">
-      <div className="roster-left">
-      <div className="roster-summaries">
-        <SummaryPanel titleKey="roster.mainWeapon" data={weaponSummary} />
-        <SummaryPanel titleKey="roster.role" data={roleSummary} />
-        <SummaryPanel titleKey="roster.status" data={statusSummary} />
-      </div>
+      <div className="overview-stack">
+        <div className="overview-row overview-row--three">
+          <AttendancePanel stats={attendance} />
+          <RecentActivityPanel basic={basic} attendance={attendanceTab} />
+          <NextSpawnPanel />
+        </div>
 
-      <div className="roster-split">
-        <div className="panel-card">
+        <div className="overview-row overview-row--two">
+          <SummaryPanel titleKey="roster.mainWeapon" data={weaponSummary} />
+          <div className="panel-card cp-dist">
           <div className="panel-head">
             <div>
               <h3>{t('roster.distTitle')}</h3>
@@ -308,65 +370,76 @@ export default function GuildRoster({ data }: Props) {
           ) : (
             <div className="empty">{t('roster.noCp')}</div>
           )}
-        </div>
-
-        <div className="panel-card">
-          <div className="panel-head">
-            <div>
-              <h3>{t('roster.guilds')}</h3>
-            </div>
           </div>
-          {guildSummary.rows.length > 0 ? (
-            <DistList rows={guildSummary.rows} />
-          ) : (
-            <div className="empty">{t('roster.noData')}</div>
-          )}
         </div>
 
-        <AttendancePanel stats={attendance} />
-      </div>
-      </div>
-
-      <div className="table-card roster-top">
+      <div className="table-card cp-rank-wide">
         <div className="table-meta">
           <div className="table-meta-info">
-            <span>{t('roster.cpRank')}</span>
-          </div>
-          <div className="table-meta-right">
-            <span className="muted">{cpRank.length} {t('roster.members')}</span>
+            <span>{t('roster.cpRank')} · {cpRank.length} {t('roster.members')}</span>
           </div>
         </div>
         <div className="table-scroll">
-          <table className="grid">
+          <table className="grid cp-rank-table">
             <thead>
               <tr className="labels single">
+                <th className="rownum">#</th>
+                <th className="ign-col">IGN</th>
+                <th>{t('roster.cp')}</th>
                 <th className="rownum">#</th>
                 <th className="ign-col">IGN</th>
                 <th>{t('roster.cp')}</th>
               </tr>
             </thead>
             <tbody>
-              {cpRank.map((m, i) => (
-                <tr key={m.ign}>
-                  <td className={`rownum ${i < 3 ? `rank-${i + 1}` : ''}`}>{i + 1}</td>
-                  <td className="ign-col">
-                    <div className="cell roster-name">
-                      <Avatar
-                        ign={m.ign}
-                        src={data.avatars?.[m.ign.trim().toLowerCase()]}
-                        className="mini-avatar"
-                      />
-                      {m.ign}
-                    </div>
-                  </td>
-                  <td>
-                    <div className="cell cp-value">{formatCp(String(m.cp))}</div>
-                  </td>
-                </tr>
-              ))}
+              {cpRank.slice(0, cpHalf).map((m, i) => {
+                const right = cpRank[cpHalf + i];
+                return (
+                  <tr key={m.ign}>
+                    <td className={`rownum ${i < 3 ? `rank-${i + 1}` : ''}`}>{i + 1}</td>
+                    <td className="ign-col">
+                      <div className="cell roster-name">
+                        <Avatar
+                          ign={m.ign}
+                          src={data.avatars?.[m.ign.trim().toLowerCase()]}
+                          className="mini-avatar"
+                        />
+                        {m.ign}
+                      </div>
+                    </td>
+                    <td>
+                      <div className="cell cp-value">{formatCp(String(m.cp))}</div>
+                    </td>
+                    {right ? (
+                      <>
+                        <td className="rownum">{cpHalf + i + 1}</td>
+                        <td className="ign-col">
+                          <div className="cell roster-name">
+                            <Avatar
+                              ign={right.ign}
+                              src={data.avatars?.[right.ign.trim().toLowerCase()]}
+                              className="mini-avatar"
+                            />
+                            {right.ign}
+                          </div>
+                        </td>
+                        <td>
+                          <div className="cell cp-value">{formatCp(String(right.cp))}</div>
+                        </td>
+                      </>
+                    ) : (
+                      <>
+                        <td className="rownum" />
+                        <td className="ign-col" />
+                        <td />
+                      </>
+                    )}
+                  </tr>
+                );
+              })}
               {cpRank.length === 0 && (
                 <tr>
-                  <td colSpan={3}>
+                  <td colSpan={6}>
                     <div className="empty">{t('roster.noCp')}</div>
                   </td>
                 </tr>

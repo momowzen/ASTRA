@@ -3407,7 +3407,7 @@ select option,
 .empty {
   font-family: var(--display);
   font-size: 19px;
-  font-style: italic;
+  font-style: normal;
   letter-spacing: 0.015em;
   color: #9d968b;
 }
@@ -5861,4 +5861,264 @@ table.grid.dist-table thead th.ign-col {
 .music-bg-toggle.is-on:hover {
   border-color: rgba(216, 193, 155, 0.55);
   color: #f6ead3;
+}
+
+/* ---------- Overview panels ---------- */
+
+.content-roster > .roster-view {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.content-roster .stat-row {
+  flex: none;
+}
+
+.overview-stack {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+}
+
+.overview-row {
+  flex: none;
+  display: grid;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.overview-row--three {
+  grid-template-columns: minmax(210px, 0.85fr) minmax(0, 1.35fr) minmax(0, 1fr);
+}
+
+.overview-row--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.overview-row > .panel-card,
+.overview-row > .table-card {
+  min-height: 0;
+}
+
+@media (max-width: 1200px) {
+  .overview-row--three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .overview-row--three > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 900px) {
+  .overview-row--three,
+  .overview-row--two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .overview-row--three > :last-child {
+    grid-column: auto;
+  }
+}
+
+/* Attendance: ring + totals only. */
+.attendance-panel .attendance-ring {
+  width: min(100%, 170px);
+  margin: 4px auto 12px;
+}
+
+.attendance-totals {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-family: var(--font);
+}
+
+.attendance-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: #8d877e;
+}
+
+.attendance-total strong {
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 600;
+  color: #f4efe6;
+}
+
+/* Recent activity: latest recorded boss kills. */
+.recent-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font);
+}
+
+.recent-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 7px 2px;
+  border-bottom: 1px solid rgba(235, 224, 204, 0.06);
+  font-size: 12px;
+  color: #cfc8bd;
+}
+
+.recent-list li:last-child {
+  border-bottom: 0;
+}
+
+.recent-boss {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-count {
+  flex: none;
+  color: #8d877e;
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* Next spawn: big boss name + countdown. */
+.next-spawn {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-height: 100%;
+  padding: 4px 0 8px;
+}
+
+.next-spawn-name {
+  font-family: var(--display);
+  font-size: clamp(28px, 3vw, 40px);
+  font-weight: 600;
+  line-height: 1.05;
+  color: #f6f1e8;
+}
+
+.next-spawn-time {
+  font-family: var(--display);
+  font-size: clamp(20px, 2.2vw, 28px);
+  color: #ecd9ba;
+}
+
+.next-spawn-note {
+  font-family: var(--font);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: #8d877e;
+}
+
+/* Wide CP ranking: two mirrored columns in one table. */
+.cp-rank-wide .table-scroll {
+  max-height: none;
+}
+
+.cp-rank-table th:nth-child(4),
+.cp-rank-table td:nth-child(4) {
+  border-left: 1px solid rgba(235, 224, 204, 0.07);
+  padding-left: 18px;
+}
+
+/* Compact summary tiles so a half-size window still shows the panels. */
+@media (min-width: 901px) and (max-height: 760px) {
+  .content-roster .stat-row {
+    gap: 10px;
+  }
+
+  .content-roster .stat-card {
+    min-width: 0;
+    padding: 10px 12px 11px;
+    border-radius: 14px;
+  }
+
+  .content-roster .stat-label {
+    font-size: 8.5px;
+    letter-spacing: 0.1em;
+    padding-right: 24px;
+  }
+
+  .content-roster .stat-value {
+    margin-top: 5px;
+    font-size: clamp(19px, 15cqi, 26px);
+  }
+
+  .content-roster .stat-ico {
+    top: 8px;
+    right: 8px;
+    width: 20px;
+    height: 20px;
+  }
+
+  .content-roster .stat-ico svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  .content-roster .stat-rule {
+    left: 12px;
+    right: 12px;
+    height: 1px;
+  }
+}
+
+/* Panels keep their content height inside the scrolling overview stack. */
+.overview-stack > * {
+  flex: none;
+}
+
+/* Next spawn: faint boss portrait behind the countdown. */
+.next-spawn-panel {
+  position: relative;
+  overflow: hidden;
+}
+
+.next-spawn-bg {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: clamp(150px, 42%, 220px);
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0.55;
+  pointer-events: none;
+  user-select: none;
+  mask-image: linear-gradient(to left, #000 55%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to left, #000 55%, transparent 100%);
+}
+
+.next-spawn-panel > .panel-head,
+.next-spawn-panel > .next-spawn,
+.next-spawn-panel > .empty {
+  position: relative;
+  z-index: 1;
+}
+
+/* Overview panels sit in a grid: neutralise the stacked-card top margin so
+   every card in a row starts at the same line. */
+.overview-row > .panel-card + .panel-card {
+  margin-top: 0;
 }
