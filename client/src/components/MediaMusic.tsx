@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { CSSProperties, TouchEvent } from 'react';
+import type { CSSProperties } from 'react';
 import { ApiError, apiBase, getLyrics, getMedia } from '../api';
 import type { MediaResponse } from '../types';
 import { useLang } from '../i18n';
@@ -193,8 +193,6 @@ export default function MediaMusic({
   const searchInputRef = useRef<HTMLInputElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const playerSwipeRef = useRef<{ x: number; y: number; blocked: boolean } | null>(null);
-  const listSwipeRef = useRef<{ x: number; y: number; blocked: boolean; scrollTop: number } | null>(null);
   const autoPlayRef = useRef(false);
   const backgroundPlayRef = useRef(backgroundPlay);
   const resumeOnVisibleRef = useRef(false);
@@ -734,55 +732,6 @@ export default function MediaMusic({
     searchInputRef.current?.blur();
   }
 
-  function onPlayerTouchStart(e: TouchEvent<HTMLDivElement>) {
-    if (fs || window.innerWidth > 900) return;
-    const touch = e.touches[0];
-    if (!touch) return;
-    const target = e.target as HTMLElement;
-    const blocked = Boolean(target.closest('input, textarea, select, button, a, [role="slider"]'));
-    playerSwipeRef.current = { x: touch.clientX, y: touch.clientY, blocked };
-  }
-
-  function onPlayerTouchEnd(e: TouchEvent<HTMLDivElement>) {
-    const start = playerSwipeRef.current;
-    playerSwipeRef.current = null;
-    if (!start || start.blocked) return;
-    const touch = e.changedTouches[0];
-    if (!touch) return;
-    const dx = touch.clientX - start.x;
-    const dy = touch.clientY - start.y;
-    if (dy < -54 && Math.abs(dy) > Math.abs(dx) * 1.35) {
-      showTracks();
-    }
-  }
-
-  function onListTouchStart(e: TouchEvent<HTMLElement>) {
-    if (window.innerWidth > 900) return;
-    const touch = e.touches[0];
-    if (!touch) return;
-    const target = e.target as HTMLElement;
-    const blocked = Boolean(target.closest('input, textarea, select, [contenteditable="true"]'));
-    listSwipeRef.current = {
-      x: touch.clientX,
-      y: touch.clientY,
-      blocked,
-      scrollTop: listRef.current?.scrollTop ?? 0,
-    };
-  }
-
-  function onListTouchEnd(e: TouchEvent<HTMLElement>) {
-    const start = listSwipeRef.current;
-    listSwipeRef.current = null;
-    if (!start || start.blocked) return;
-    const touch = e.changedTouches[0];
-    if (!touch) return;
-    const dx = touch.clientX - start.x;
-    const dy = touch.clientY - start.y;
-    if (dy > 54 && Math.abs(dy) > Math.abs(dx) * 1.35 && start.scrollTop <= 0) {
-      hideTracks();
-    }
-  }
-
   function toggleBackgroundPlay() {
     const next = !backgroundPlay;
     backgroundPlayRef.current = next;
@@ -831,15 +780,7 @@ export default function MediaMusic({
           </div>
         ) : (
           <div className="music-layout">
-            <div
-              className="music-now"
-              ref={nowRef}
-              onTouchStart={onPlayerTouchStart}
-              onTouchEnd={onPlayerTouchEnd}
-              onTouchCancel={() => {
-                playerSwipeRef.current = null;
-              }}
-            >
+            <div className="music-now" ref={nowRef}>
               <div className={`music-cover-wrap${lyricsOpen ? ' is-ghost' : ''}`} aria-hidden={lyricsOpen || undefined}>
                 <div className="music-cover" style={coverStyle}>
                   <img src="./assets/astra-crest.png" alt="" />
@@ -1058,11 +999,6 @@ export default function MediaMusic({
             <aside
               id="music-track-list"
               className="music-playlist"
-              onTouchStart={onListTouchStart}
-              onTouchEnd={onListTouchEnd}
-              onTouchCancel={() => {
-                listSwipeRef.current = null;
-              }}
             >
               <div className="music-playlist-head">
                 <h3>{t('media.tracks')}</h3>
