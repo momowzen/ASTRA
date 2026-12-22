@@ -472,7 +472,7 @@ function AttendanceView({
       >
         <div className="att-toolbar">
           <div className="field field-min220">
-            {custom && <label>{t('boss.customPoints')}</label>}
+            <label>{custom ? t('boss.customPoints') : t('boss.boss')}</label>
             {custom ? (
               <input
                 className="input"

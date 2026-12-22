@@ -5738,3 +5738,127 @@ table.grid.dist-table thead th.ign-col {
     height: 1px;
   }
 }
+
+/* ---------- Music: embedded lyrics ---------- */
+
+.music-lyrics-btn {
+  flex: none;
+  padding: 4px 9px;
+  border: 1px solid rgba(235, 224, 204, 0.12);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.025);
+  color: #8d877e;
+  font-family: var(--font);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease),
+    background var(--dur-1) var(--ease);
+}
+
+.music-lyrics-btn:hover {
+  color: #ecd9ba;
+  border-color: rgba(216, 193, 155, 0.3);
+}
+
+.music-lyrics-btn.is-on {
+  border-color: rgba(216, 193, 155, 0.4);
+  background: rgba(216, 193, 155, 0.12);
+  color: #f0e1c7;
+}
+
+/* Lyrics replace the cover art and float in the player stage above the
+   controls; the hidden cover keeps the player from moving. */
+.music-shell .music-now {
+  position: relative;
+}
+
+.music-cover-wrap.is-ghost {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.music-lyrics-inline {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.music-lyrics-inline-head {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding-bottom: 14px;
+}
+
+.music-lyrics-inline-body {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+  padding: 0 8px 12px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.music-lyrics-inline-body::-webkit-scrollbar {
+  display: none;
+}
+
+.music-lyrics-text {
+  margin: 0 auto;
+  max-width: 62ch;
+  font-family: var(--font);
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: #cfc8bd;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.music-lyrics-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 120px;
+  height: 100%;
+  color: #8d877e;
+  font-family: var(--font);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.music-lyrics-state--empty {
+  color: #7d776e;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/* Active utility toggles (BG, etc.) share the lyrics toggle's active look:
+   a translucent gold plate with warm text. */
+.music-bg-toggle.is-on {
+  border-color: rgba(216, 193, 155, 0.4);
+  background: rgba(216, 193, 155, 0.12);
+  color: #f0e1c7;
+  box-shadow: none;
+}
+
+.music-bg-toggle.is-on:hover {
+  border-color: rgba(216, 193, 155, 0.55);
+  color: #f6ead3;
+}

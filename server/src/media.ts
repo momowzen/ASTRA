@@ -215,3 +215,141 @@ export async function streamMediaTrack(req: Request, res: Response): Promise<voi
   res.once('close', () => stream.destroy());
   stream.pipe(res);
 }
+
+/* -------------------------------------------------------------------------- */
+/* Embedded lyrics                                                            */
+/* -------------------------------------------------------------------------- */
+
+const LYRICS_CHUNK_BYTES = 262144;
+const lyricsCache = new Map<string, string | null>();
+
+function syncsafeInt(buf: Buffer, offset: number): number {
+  return (
+    ((buf[offset] & 0x7f) << 21) |
+    ((buf[offset + 1] & 0x7f) << 14) |
+    ((buf[offset + 2] & 0x7f) << 7) |
+    (buf[offset + 3] & 0x7f)
+  );
+}
+
+/** Total byte length of the ID3v2 tag at the start of `buf` (0 when untagged). */
+function id3TagEnd(buf: Buffer): number {
+  if (buf.length < 10 || buf.subarray(0, 3).toString('latin1') !== 'ID3') return 0;
+  return 10 + syncsafeInt(buf, 6);
+}
+
+function id3Text(buf: Buffer, encoding: number, start: number, end: number): string {
+  if (start >= end) return '';
+  const slice = buf.subarray(start, end);
+  if (encoding === 0) return slice.toString('latin1');
+  if (encoding === 3) return slice.toString('utf8');
+  if (encoding === 1) {
+    if (slice[0] === 0xff && slice[1] === 0xfe) return slice.subarray(2).toString('utf16le');
+    if (slice[0] === 0xfe && slice[1] === 0xff) {
+      const swapped = Buffer.from(slice.subarray(2));
+      swapped.swap16();
+      return swapped.toString('utf16le');
+    }
+    return slice.toString('utf16le');
+  }
+  const swapped = Buffer.from(slice.length % 2 ? slice.subarray(0, slice.length - 1) : slice);
+  swapped.swap16();
+  return swapped.toString('utf16le');
+}
+
+/** Offset just past the null terminator for the given ID3 text encoding. */
+function id3Terminator(buf: Buffer, encoding: number, start: number, end: number): number {
+  if (encoding === 1 || encoding === 2) {
+    for (let i = start; i + 1 < end; i += 2) {
+      if (buf[i] === 0 && buf[i + 1] === 0) return i + 2;
+    }
+    return end;
+  }
+  for (let i = start; i < end; i++) {
+    if (buf[i] === 0) return i + 1;
+  }
+  return end;
+}
+
+/** First lyrics payload in an ID3v2 tag (USLT, SYLT or a lyrics TXXX frame). */
+function extractEmbeddedLyrics(buf: Buffer): string | null {
+  if (buf.length < 10 || buf.subarray(0, 3).toString('latin1') !== 'ID3') return null;
+  const major = buf[3];
+  const flags = buf[5];
+  const tagEnd = Math.min(id3TagEnd(buf), buf.length);
+  let offset = 10;
+  if (flags & 0x40) {
+    // Extended header: 4-byte size (6 in v2.4, excluding itself) plus payload.
+    if (offset + 4 > tagEnd) return null;
+    offset += major === 4 ? syncsafeInt(buf, offset) : buf.readUInt32BE(offset) + 4;
+  }
+
+  while (offset + (major === 2 ? 6 : 10) <= tagEnd) {
+    let id: string;
+    let size: number;
+    let body: number;
+    if (major === 2) {
+      id = buf.subarray(offset, offset + 3).toString('latin1');
+      size = (buf[offset + 3] << 16) | (buf[offset + 4] << 8) | buf[offset + 5];
+      body = offset + 6;
+    } else {
+      id = buf.subarray(offset, offset + 4).toString('latin1');
+      size = major === 4 ? syncsafeInt(buf, offset + 4) : buf.readUInt32BE(offset + 4);
+      body = offset + 10;
+    }
+    if (!/^[A-Z0-9]{3,4}$/.test(id) || size <= 0 || body + size > tagEnd) break;
+    const end = body + size;
+
+    if (id === 'USLT' || id === 'ULT') {
+      const encoding = buf[body];
+      const textStart = id3Terminator(buf, encoding, body + 4, end);
+      const text = id3Text(buf, encoding, textStart, end).trim();
+      if (text) return text;
+    } else if (id === 'SYLT' || id === 'SLT') {
+      const encoding = buf[body];
+      const text = id3Text(buf, encoding, body + 6, Math.min(end, body + 6 + 4000))
+        .replace(/[\u0000-\u0008]/g, ' ')
+        .trim();
+      if (text) return text;
+    } else if (id === 'TXXX' || id === 'TXX') {
+      const encoding = buf[body];
+      const descEnd = id3Terminator(buf, encoding, body + 1, end);
+      const desc = id3Text(buf, encoding, body + 1, descEnd).trim();
+      if (/lyric|unsync|가사|歌詞|歌词/i.test(desc)) {
+        const text = id3Text(buf, encoding, descEnd, end).trim();
+        if (text) return text;
+      }
+    }
+    offset = end;
+  }
+  return null;
+}
+
+async function fetchDriveBytes(id: string, end: number): Promise<Buffer> {
+  const res = await fetch(`${DRIVE_ORIGIN}/download?id=${encodeURIComponent(id)}&export=download`, {
+    headers: {
+      Accept: '*/*',
+      'User-Agent': 'ASTRA-Guild-Media/1.0',
+      Range: `bytes=0-${end}`,
+    },
+  });
+  if (!res.ok && res.status !== 206) throw new Error(`Drive responded ${res.status}`);
+  return Buffer.from(await res.arrayBuffer());
+}
+
+/**
+ * Reads the lyrics embedded in a track's ID3 tag. Only the tag bytes are
+ * fetched from Drive (a ranged request), and the result is cached per id -
+ * including "no lyrics" - so repeated toggles do not hit the network.
+ */
+export async function getTrackLyrics(id: string): Promise<string | null> {
+  if (lyricsCache.has(id)) return lyricsCache.get(id) ?? null;
+  const track = await findTrack(id);
+  if (!track) return null;
+  let buf = await fetchDriveBytes(id, LYRICS_CHUNK_BYTES - 1);
+  const tagEnd = id3TagEnd(buf);
+  if (tagEnd > buf.length) buf = await fetchDriveBytes(id, tagEnd + 1023);
+  const lyrics = extractEmbeddedLyrics(buf);
+  lyricsCache.set(id, lyrics);
+  return lyrics;
+}

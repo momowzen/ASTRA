@@ -255,6 +255,10 @@ export async function getMedia(): Promise<MediaResponse> {
   return request('/media');
 }
 
+export async function getLyrics(id: string): Promise<{ lyrics: string | null }> {
+  return request('/media/' + encodeURIComponent(id) + '/lyrics');
+}
+
 export async function addRow(tabTitle: string, cells: string[]): Promise<void> {
   await request('/tabs/' + encodeURIComponent(tabTitle) + '/rows', {
     method: 'POST',

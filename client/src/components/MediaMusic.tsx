@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, TouchEvent } from 'react';
-import { ApiError, apiBase, getMedia } from '../api';
+import { ApiError, apiBase, getLyrics, getMedia } from '../api';
 import type { MediaResponse } from '../types';
 import { useLang } from '../i18n';
 import { IconClose, IconMusic, IconRefresh, IconSearch } from './icons';
@@ -201,10 +201,46 @@ export default function MediaMusic({
   const audioCtxRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const sourceRef = useRef<MediaElementAudioSourceNode | null>(null);
+  const [lyricsOpen, setLyricsOpen] = useState(false);
+  const [lyricsLoading, setLyricsLoading] = useState(false);
+  const [lyricsText, setLyricsText] = useState<string | null>(null);
+  const lyricsReqRef = useRef(0);
+  const lyricsForRef = useRef<string | null>(null);
+  const nowRef = useRef<HTMLDivElement>(null);
+  const infoRef = useRef<HTMLDivElement>(null);
+  const lyricsRef = useRef<HTMLDivElement>(null);
 
   const tracks = useMemo(() => library?.tracks ?? [], [library]);
   const current = tracks[index] ?? null;
   const currentStream = current ? `${apiBase()}${current.stream}` : undefined;
+
+  /* Lyrics belong to the current track: close the sheet and drop the cached
+     text when the track changes. */
+  useEffect(() => {
+    lyricsReqRef.current += 1;
+    lyricsForRef.current = null;
+    setLyricsOpen(false);
+    setLyricsLoading(false);
+    setLyricsText(null);
+  }, [current?.id]);
+
+  /* The lyrics fill the stage above the player without moving it: the hidden
+     cover keeps the layout, and the lyrics take exactly the space from the
+     top of the player stage down to the track info. */
+  useLayoutEffect(() => {
+    if (!lyricsOpen) return;
+    const update = () => {
+      const now = nowRef.current;
+      const info = infoRef.current;
+      const box = lyricsRef.current;
+      if (!now || !info || !box) return;
+      const height = Math.max(0, Math.round(info.getBoundingClientRect().top - now.getBoundingClientRect().top - 8));
+      box.style.height = `${height}px`;
+    };
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, [lyricsOpen]);
   const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
   const isMuted = muted || volume === 0;
   const volumePct = (isMuted ? 0 : volume) * 100;
@@ -231,6 +267,7 @@ export default function MediaMusic({
 
   const enterFs = useCallback(() => {
     setMobileListOpen(false);
+    setLyricsOpen(false);
     setFs(true);
     setFsList(false);
     setFsChrome(true);
@@ -666,6 +703,29 @@ export default function MediaMusic({
     setMobileListOpen(true);
   }
 
+  async function toggleLyrics() {
+    if (lyricsOpen) {
+      setLyricsOpen(false);
+      return;
+    }
+    setLyricsOpen(true);
+    const id = current?.id;
+    if (!id || lyricsForRef.current === id) return;
+    const req = ++lyricsReqRef.current;
+    setLyricsLoading(true);
+    setLyricsText(null);
+    try {
+      const res = await getLyrics(id);
+      if (lyricsReqRef.current !== req) return;
+      lyricsForRef.current = id;
+      setLyricsText(res.lyrics);
+    } catch {
+      if (lyricsReqRef.current === req) setLyricsText(null);
+    } finally {
+      if (lyricsReqRef.current === req) setLyricsLoading(false);
+    }
+  }
+
   function hideTracks() {
     setMobileListOpen(false);
     setFsList(false);
@@ -773,13 +833,14 @@ export default function MediaMusic({
           <div className="music-layout">
             <div
               className="music-now"
+              ref={nowRef}
               onTouchStart={onPlayerTouchStart}
               onTouchEnd={onPlayerTouchEnd}
               onTouchCancel={() => {
                 playerSwipeRef.current = null;
               }}
             >
-              <div className="music-cover-wrap">
+              <div className={`music-cover-wrap${lyricsOpen ? ' is-ghost' : ''}`} aria-hidden={lyricsOpen || undefined}>
                 <div className="music-cover" style={coverStyle}>
                   <img src="./assets/astra-crest.png" alt="" />
                   <span className="music-cover-label">ASTRA</span>
@@ -787,7 +848,29 @@ export default function MediaMusic({
                 </div>
               </div>
 
-              <div className="music-now-info">
+              {lyricsOpen && (
+                <div className="music-lyrics-inline" ref={lyricsRef}>
+                  <div className="music-lyrics-inline-head">
+                    <span className="music-kicker">{t('media.lyrics')}</span>
+                  </div>
+                  <div className="music-lyrics-inline-body">
+                    {lyricsLoading ? (
+                      <div className="music-lyrics-state">
+                        <span className="music-spinner" aria-hidden="true" />
+                        <span>{t('media.loadingLyrics')}</span>
+                      </div>
+                    ) : lyricsText ? (
+                      <pre className="music-lyrics-text">{lyricsText}</pre>
+                    ) : (
+                      <div className="music-lyrics-state music-lyrics-state--empty">
+                        {t('media.lyricsUnavailable')}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div className="music-now-info" ref={infoRef}>
                 <div className="music-track-copy">
                   <span className="music-kicker">{t('media.nowPlaying')}</span>
                   <h3>{current?.title || '—'}</h3>
@@ -852,6 +935,16 @@ export default function MediaMusic({
               </div>
 
               <div className="music-volume">
+                <button
+                  type="button"
+                  className={`music-lyrics-btn${lyricsOpen ? ' is-on' : ''}`}
+                  aria-pressed={lyricsOpen}
+                  aria-label={lyricsOpen ? t('media.hideLyrics') : t('media.lyrics')}
+                  title={lyricsOpen ? t('media.hideLyrics') : t('media.lyrics')}
+                  onClick={() => void toggleLyrics()}
+                >
+                  {t('media.lyrics')}
+                </button>
                 <button
                   type="button"
                   className="music-volume-btn"

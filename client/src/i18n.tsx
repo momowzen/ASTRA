@@ -277,6 +277,10 @@ const DICT: Record<string, { en: string; ko: string; ja: string; zh: string }> =
   'media.backgroundPlay': { en: 'Background play', ko: '백그라운드 재생', ja: "バックグラウンド再生", zh: '后台播放' },
   'media.fullscreen': { en: 'Fullscreen', ko: '전체 화면', ja: "全画面", zh: '全屏' },
   'media.exitFullscreen': { en: 'Exit fullscreen', ko: '전체 화면 종료', ja: "全画面を終了", zh: '退出全屏' },
+  'media.lyrics': { en: 'Lyrics', ko: '가사', ja: '歌詞', zh: '歌词' },
+  'media.hideLyrics': { en: 'Hide lyrics', ko: '가사 숨기기', ja: '歌詞を隠す', zh: '隐藏歌词' },
+  'media.loadingLyrics': { en: 'Loading lyrics…', ko: '가사 불러오는 중…', ja: '歌詞を読み込み中…', zh: '正在加载歌词…' },
+  'media.lyricsUnavailable': { en: 'Lyrics not available', ko: '가사 없음', ja: '歌詞はありません', zh: '暂无歌词' },
   'media.noResults': {
     en: 'No tracks match your search.',
     ko: '검색과 일치하는 트랙이 없습니다.',

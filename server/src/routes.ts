@@ -10,7 +10,7 @@ import { BOSS_NAMES, CONQUEST_BOSSES, FIELD_BOSSES, WAR_BOSS_POINTS, WAR_BOSSES 
 import { listActivity, logEntries, makeCellEntry, snapshotValue } from './activity';
 import type { ActivityActor } from './activity';
 import type { Snapshot } from './store';
-import { getMedia, streamMediaTrack } from './media';
+import { getMedia, getTrackLyrics, streamMediaTrack } from './media';
 import { delay, describeFetchError, isTransientNetworkError } from './net';
 
 class ForbiddenRow extends Error {
@@ -532,6 +532,22 @@ api.get('/media', requireAuth, async (_req, res) => {
 // Public audio proxy: only tracks from the cached public Drive folder are allowed.
 api.get('/media/:id/stream', (req, res) => {
   void streamMediaTrack(req, res);
+});
+
+// Lyrics embedded in a track's ID3 tag (null when the file has none).
+api.get('/media/:id/lyrics', async (req, res) => {
+  const id = String(req.params.id || '').trim();
+  if (!/^[A-Za-z0-9_-]{10,}$/.test(id)) {
+    bad(res, 400, 'Invalid track');
+    return;
+  }
+  try {
+    const lyrics = await getTrackLyrics(id);
+    res.json({ lyrics });
+  } catch (err) {
+    console.error('[media] lyrics read failed:', err instanceof Error ? err.message : err);
+    bad(res, 502, 'Could not load the lyrics');
+  }
 });
 
 /** True when the session may set or clear the avatar of `target`. */
