@@ -36,7 +36,7 @@ const DICT: Record<string, { en: string; ko: string; ja: string; zh: string }> =
   'common.collapse': { en: 'Collapse sidebar', ko: '사이드바 접기', ja: "サイドバーを折りたたむ", zh: '折叠侧边栏' },
   'common.close': { en: 'Close', ko: '닫기', ja: "閉じる", zh: '关闭' },
 
-  'login.tag': { en: 'Guild Manager', ko: '길드 관리자', ja: "ギルドマネージャー", zh: '公会管理' },
+  'brand.tagline': { en: 'Guild Manager', ko: '길드 매니저', ja: "ギルドマネージャー", zh: '公会管理者' },
   'login.welcome': { en: 'Welcome back', ko: '다시 오신 것을 환영합니다', ja: "おかえりなさい", zh: '欢迎回来' },
   'login.sub': {
     en: 'Sign in to manage the guild roster or your profile.',
@@ -61,6 +61,17 @@ const DICT: Record<string, { en: string; ko: string; ja: string; zh: string }> =
   'login.secureChannel': { en: 'Secure Channel', ko: '보안 채널', ja: "セキュアチャンネル", zh: '安全通道' },
   'login.systemsOnline': { en: 'Systems Online', ko: '시스템 온라인', ja: "システムオンライン", zh: '系统在线' },
   'login.systemsOffline': { en: 'Systems Offline', ko: '시스템 오프라인', ja: "システムオフライン", zh: '系统离线' },
+  'login.systemsChecking': { en: 'Checking…', ko: '확인 중…', ja: "確認中…", zh: '检查中…' },
+
+  'intro.stage1': { en: 'Aligning the stars', ko: '별자리 정렬 중', ja: "星々を整列中", zh: '群星校准中' },
+  'intro.stage2': { en: 'Reading the constellation', ko: '별자리 해석 중', ja: "星座を解析中", zh: '星图解析中' },
+  'intro.stage3': { en: 'Channel open', ko: '채널 연결됨', ja: "チャネル接続完了", zh: '星界通道已开启' },
+  'intro.skip': {
+    en: 'Click or press any key to skip',
+    ko: '클릭하거나 아무 키나 눌러 건너뛰기',
+    ja: "クリックまたは任意のキーでスキップ",
+    zh: '点击或按任意键跳过',
+  },
 
   'admin.trackerSection': { en: 'Attendance Tracker', ko: '출석 추적기', ja: "出席トラッカー", zh: '出勤追踪' },
   'admin.rosterSection': { en: 'Guild Roster', ko: '길드 로스터', ja: "ギルドロスター", zh: '公会名单' },

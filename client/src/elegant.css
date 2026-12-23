@@ -638,114 +638,8 @@ body {
   }
 }
 
-/* ---------- Intro gate ---------- */
-
-.intro {
-  background:
-    radial-gradient(52% 48% at 16% 8%, rgba(216, 193, 155, 0.13), transparent 66%),
-    radial-gradient(48% 46% at 86% 14%, rgba(170, 157, 186, 0.15), transparent 68%),
-    radial-gradient(54% 44% at 50% 104%, rgba(143, 199, 171, 0.1), transparent 70%),
-    linear-gradient(180deg, rgba(8, 8, 11, 0.975), rgba(4, 4, 7, 0.99));
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  z-index: var(--z-intro);
-}
-
-.intro::after {
-  display: none;
-}
-
-.intro-frame {
-  display: none;
-}
-
-.intro-stars {
-  opacity: 0.35;
-}
-
-.intro-corner {
-  font-family: var(--font);
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  color: var(--faint);
-}
-
-.intro-halo {
-  background: radial-gradient(circle, rgba(216, 193, 155, 0.3), rgba(170, 157, 186, 0.15) 45%, transparent 70%);
-  filter: blur(26px);
-}
-
-.intro-ring {
-  border-color: rgba(216, 193, 155, 0.28);
-}
-
-.intro-ring--dashed {
-  border-color: rgba(216, 193, 155, 0.24);
-}
-
-.intro-ring--arc {
-  border-color: transparent;
-  border-top-color: rgba(216, 193, 155, 0.9);
-  border-right-color: rgba(170, 157, 186, 0.5);
-  filter: drop-shadow(0 0 8px rgba(216, 193, 155, 0.5));
-}
-
-.intro-crest {
-  filter:
-    drop-shadow(0 18px 32px rgba(0, 0, 0, 0.55))
-    drop-shadow(0 0 28px rgba(216, 193, 155, 0.3));
-}
-
-.intro-wordmark-img {
-  filter:
-    drop-shadow(0 18px 34px rgba(0, 0, 0, 0.55))
-    drop-shadow(0 0 30px rgba(170, 157, 186, 0.22));
-}
-
-.intro-tagline {
-  font-family: var(--display);
-  letter-spacing: 0.42em;
-  color: #c9c1b3;
-}
-
-.intro-tagline-slash {
-  display: none;
-}
-
-.intro-boot {
-  color: var(--faint);
-}
-
-.intro-boot-line {
-  font-family: var(--font);
-  letter-spacing: 0.14em;
-  color: var(--faint);
-  display: none;
-}
-
-.intro-boot-line::before {
-  background: linear-gradient(180deg, #ecd9ba, #d4be9a);
-  box-shadow: 0 0 10px rgba(216, 193, 155, 0.55);
-}
-
-.intro-progress-row {
-  font-family: var(--font);
-  letter-spacing: 0.08em;
-  color: var(--faint);
-}
-
-.intro-progress {
-  border-radius: 999px;
-  background: rgba(216, 193, 155, 0.12);
-  border: 0;
-  overflow: hidden;
-}
-
-.intro-progress-fill {
-  border-radius: 999px;
-  background: linear-gradient(90deg, #d8c29e, #c2b3c4 55%, #b9a8c1);
-  box-shadow: 0 0 18px rgba(216, 193, 155, 0.55);
-}
+/* Intro styling lives in intro.css so the alignment sequence can be tuned in
+   one place; it already speaks the same warm-gold-on-black theme tokens. */
 
 /* ---------- Shell & sidebar ---------- */
 
@@ -2616,10 +2510,16 @@ table.grid.dist-table thead th.ign-col {
 @media (prefers-reduced-motion: reduce) {
   .veil-field::before,
   .veil-field::after,
-  .auth-crest-ring--outer,
-  .auth-crest-arc,
   .auth-crest-halo,
-  .auth-crest {
+  .auth-crest,
+  .auth-spin-dial,
+  .auth-spin-outer,
+  .auth-spin-inner,
+  .auth-spin-tilt,
+  .auth-spin-tilt-rev,
+  .auth-orb--a,
+  .auth-orb--b,
+  .auth-beacon {
     animation: none !important;
   }
 }
@@ -2796,15 +2696,239 @@ select option,
   filter: blur(28px);
 }
 
-.auth-crest-ring--outer {
-  border: 1px dashed rgba(216, 193, 155, 0.22);
+/* Orrery: the same celestial dial the intro draws, kept around the crest. */
+.auth-orrery {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
 }
 
-.auth-crest-ring--inner {
-  border-color: rgba(216, 193, 155, 0.28);
+.auth-rings {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.auth-spin-dial,
+.auth-spin-outer,
+.auth-spin-inner,
+.auth-spin-tilt,
+.auth-spin-tilt-rev {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.auth-spin-dial {
+  animation: auth-spin 180s linear infinite;
+}
+
+.auth-spin-tilt {
+  animation: auth-spin 36s linear infinite;
+}
+
+.auth-spin-tilt-rev {
+  animation: auth-spin-rev 46s linear infinite;
+}
+
+.auth-spin-outer {
+  animation: auth-spin 26s linear infinite;
+}
+
+.auth-spin-inner {
+  animation: auth-spin-rev 18s linear infinite;
+}
+
+.auth-ring {
+  fill: none;
+}
+
+.auth-ring--dial {
+  stroke: rgba(216, 193, 155, 0.34);
+  stroke-width: 1.1;
+  stroke-dasharray: 1 6.5;
+}
+
+.auth-ring--outer {
+  stroke: rgba(226, 216, 192, 0.18);
+  stroke-width: 1;
+}
+
+.auth-ring--arc {
+  stroke-width: 1.4;
+  opacity: 0.95;
+  filter: drop-shadow(0 0 6px rgba(236, 214, 162, 0.55));
+}
+
+.auth-ring--ellipse {
+  stroke: rgba(183, 166, 194, 0.26);
+  stroke-width: 1;
+}
+
+.auth-ring--ellipse-soft {
+  stroke: rgba(216, 193, 155, 0.14);
+  stroke-width: 1;
+}
+
+.auth-ring--dashed {
+  stroke: rgba(216, 193, 155, 0.24);
+  stroke-width: 1;
+  stroke-dasharray: 2 9;
+}
+
+.auth-ring--arc-inner {
+  stroke-width: 1.2;
+  opacity: 0.8;
+  filter: drop-shadow(0 0 4px rgba(236, 214, 162, 0.45));
+}
+
+/* Orbiting lights */
+.auth-orb {
+  position: absolute;
+  z-index: 2;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.auth-orb--a {
+  inset: 5%;
+  animation: auth-orb-spin 14s linear infinite;
+}
+
+.auth-orb--b {
+  inset: 15.5%;
+  animation: auth-orb-spin-rev 9s linear infinite;
+}
+
+.auth-orb-star {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: #fff5e0;
   box-shadow:
-    inset 0 0 34px rgba(216, 193, 155, 0.08),
-    0 0 38px rgba(216, 193, 155, 0.08);
+    0 0 8px 2px rgba(246, 234, 214, 0.85),
+    0 0 20px 5px rgba(216, 193, 155, 0.35);
+}
+
+.auth-orb--b .auth-orb-star {
+  width: 4px;
+  height: 4px;
+  background: #e9e2f6;
+  box-shadow:
+    0 0 7px 1px rgba(215, 205, 240, 0.8),
+    0 0 16px 4px rgba(183, 166, 194, 0.32);
+}
+
+/* Cardinal beacons */
+.auth-beacon {
+  position: absolute;
+  z-index: 4;
+  width: 12px;
+  height: 12px;
+  background: radial-gradient(circle, rgba(255, 246, 227, 0.95) 0 10%, rgba(236, 214, 162, 0.38) 24%, transparent 60%);
+  pointer-events: none;
+  animation: auth-beacon-twinkle 4.5s ease-in-out infinite;
+}
+
+.auth-beacon::before,
+.auth-beacon::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.auth-beacon::before {
+  width: 1px;
+  height: 100%;
+  background: linear-gradient(180deg, transparent, #fff4dc 22%, #fff4dc 78%, transparent);
+  box-shadow: 0 0 8px rgba(246, 234, 214, 0.6);
+}
+
+.auth-beacon::after {
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #fff4dc 22%, #fff4dc 78%, transparent);
+  box-shadow: 0 0 8px rgba(246, 234, 214, 0.6);
+}
+
+.auth-beacon--n {
+  top: calc(5% - 6px);
+  left: calc(50% - 6px);
+}
+
+.auth-beacon--e {
+  top: calc(50% - 6px);
+  right: calc(5% - 6px);
+}
+
+.auth-beacon--s {
+  bottom: calc(5% - 6px);
+  left: calc(50% - 6px);
+}
+
+.auth-beacon--w {
+  top: calc(50% - 6px);
+  left: calc(5% - 6px);
+}
+
+@keyframes auth-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes auth-spin-rev {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes auth-orb-spin {
+  from {
+    transform: rotate(38deg);
+  }
+  to {
+    transform: rotate(398deg);
+  }
+}
+
+@keyframes auth-orb-spin-rev {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes auth-beacon-twinkle {
+  0%,
+  100% {
+    opacity: 0.62;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.16);
+  }
 }
 
 .auth-crest {
@@ -2814,20 +2938,58 @@ select option,
 }
 
 .auth-wordmark-img {
-  width: clamp(250px, 29vw, 372px);
+  width: clamp(300px, 36vw, 480px);
   filter:
     drop-shadow(0 18px 34px rgba(0, 0, 0, 0.6))
     drop-shadow(0 0 36px rgba(216, 193, 155, 0.16));
 }
 
 .auth-tagline {
-  margin: 20px 0 0;
+  gap: 14px;
+  margin: 8px 0 0;
+  padding-left: 0.46em;
   font-family: var(--font);
   font-size: 9.5px;
   font-weight: 600;
-  letter-spacing: 0.56em;
-  text-indent: 0.56em;
+  letter-spacing: 0.46em;
+  text-indent: 0;
+  white-space: nowrap;
   color: #b7ad9c;
+}
+
+/* Same hairline flanking rules as the intro's brand lockup. */
+.auth-tagline-rule {
+  flex: none;
+  width: 46px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(216, 193, 155, 0.65));
+}
+
+.auth-tagline-rule--right {
+  background: linear-gradient(90deg, rgba(216, 193, 155, 0.65), transparent);
+}
+
+@media (max-width: 900px) {
+  .auth-crest-wrap {
+    width: 124px;
+    height: 124px;
+  }
+
+  .auth-wordmark-img {
+    width: clamp(280px, 80vw, 340px);
+  }
+
+  .auth-tagline {
+    gap: 10px;
+    margin: 6px 0 14px;
+    padding-left: 0.32em;
+    font-size: 9px;
+    letter-spacing: 0.32em;
+  }
+
+  .auth-tagline-rule {
+    width: 28px;
+  }
 }
 
 .auth-console {
@@ -2872,6 +3034,17 @@ select option,
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: #9ac9b0;
+}
+
+.auth-console-status.checking {
+  color: #b7ad9c;
+}
+
+.auth-console-status.checking .status-dot {
+  background: #b7ad9c;
+  box-shadow: 0 0 0 3px rgba(183, 173, 156, 0.14);
+  animation: none;
+  opacity: 0.7;
 }
 
 .auth .field {
@@ -2922,90 +3095,6 @@ select option,
   letter-spacing: 0.16em;
   color: #6f6a62;
   opacity: 0.9;
-}
-
-/* ---------- Intro — a quiet overture ---------- */
-
-.intro {
-  background:
-    radial-gradient(54% 48% at 16% 6%, rgba(216, 193, 155, 0.13), transparent 64%),
-    radial-gradient(46% 44% at 86% 16%, rgba(170, 157, 186, 0.09), transparent 68%),
-    radial-gradient(52% 42% at 50% 106%, rgba(216, 193, 155, 0.05), transparent 70%),
-    linear-gradient(180deg, rgba(8, 8, 11, 0.985), rgba(5, 5, 7, 0.995));
-}
-
-.intro-corner,
-.intro-boot {
-  font-family: var(--font);
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: #7d776e;
-}
-
-.intro-halo {
-  background: radial-gradient(circle, rgba(216, 193, 155, 0.28), rgba(170, 157, 186, 0.1) 45%, transparent 70%);
-  filter: blur(30px);
-}
-
-.intro-ring {
-  border-color: rgba(216, 193, 155, 0.24);
-}
-
-.intro-ring--dashed {
-  border-color: rgba(216, 193, 155, 0.18);
-}
-
-.intro-ring--arc {
-  border-top-color: rgba(232, 213, 181, 0.85);
-  border-right-color: rgba(170, 157, 186, 0.4);
-  filter: drop-shadow(0 0 8px rgba(216, 193, 155, 0.4));
-}
-
-.intro-crest {
-  filter:
-    drop-shadow(0 18px 32px rgba(0, 0, 0, 0.6))
-    drop-shadow(0 0 30px rgba(216, 193, 155, 0.22));
-}
-
-.intro-wordmark-img {
-  filter:
-    drop-shadow(0 18px 34px rgba(0, 0, 0, 0.6))
-    drop-shadow(0 0 34px rgba(216, 193, 155, 0.15));
-}
-
-.intro-tagline {
-  font-family: var(--font);
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.52em;
-  text-indent: 0.52em;
-  color: #b7ad9c;
-}
-
-.intro-boot-line::before {
-  background: none;
-  box-shadow: none;
-  color: #f0dfc3;
-  text-shadow: 0 0 10px rgba(216, 193, 155, 0.45);
-}
-
-.intro-progress-row {
-  font-family: var(--font);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  color: #8d877e;
-}
-
-.intro-progress {
-  background: rgba(235, 224, 204, 0.09);
-}
-
-.intro-progress-fill {
-  background: linear-gradient(90deg, #8a775e, #d8c29e 50%, #f6ead6);
-  box-shadow: 0 0 14px rgba(216, 193, 155, 0.32);
 }
 
 /* ---------- Shell, sidebar, topbar ---------- */
