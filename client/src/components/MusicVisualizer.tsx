@@ -19,12 +19,16 @@ export default function MusicVisualizer({ analyserRef, playing }: Props) {
   useEffect(() => {
     const wrap = barsRef.current;
     if (!wrap) return;
+    const shell = wrap.closest<HTMLElement>('.music-shell');
     const bars = Array.from(wrap.children) as HTMLElement[];
     let data = new Uint8Array(128);
     let raf = 0;
+    let bass = 0;
+    let shownBass = -1;
 
     const tick = (time: number) => {
       const analyser = analyserRef.current;
+      let targetBass = 0;
       if (analyser && playing) {
         if (data.length !== analyser.frequencyBinCount) data = new Uint8Array(analyser.frequencyBinCount);
         analyser.getByteFrequencyData(data);
@@ -45,6 +49,14 @@ export default function MusicVisualizer({ analyserRef, playing }: Props) {
           const tilt = 1 + (i / bars.length) * 1.1;
           bars[i].style.setProperty('--v', Math.min(1, (peak / 255) * tilt).toFixed(3));
         }
+
+        // Low-frequency energy (~25-160 Hz) drives the cover pulse.
+        const lowStart = Math.max(1, Math.floor(25 / binHz));
+        const lowEnd = Math.min(data.length - 1, Math.max(lowStart, Math.ceil(160 / binHz)));
+        let lowSum = 0;
+        for (let b = lowStart; b <= lowEnd; b += 1) lowSum += data[b];
+        const low = lowSum / (lowEnd - lowStart + 1) / 255;
+        targetBass = Math.min(1, Math.max(0, (low - 0.12) * 1.35));
       } else {
         const phase = time / 700;
         for (let i = 0; i < bars.length; i += 1) {
@@ -52,11 +64,24 @@ export default function MusicVisualizer({ analyserRef, playing }: Props) {
           bars[i].style.setProperty('--v', v.toFixed(3));
         }
       }
+
+      // Fast attack, slow release: kicks punch and the glow lingers.
+      bass += (targetBass - bass) * (targetBass > bass ? 0.38 : 0.075);
+      if (targetBass === 0 && bass < 0.001) bass = 0;
+      // Only touch the CSS variable when it actually moves; once idle, the
+      // loop stops invalidating styles for the whole panel subtree.
+      if (Math.abs(bass - shownBass) > 0.002) {
+        shownBass = bass;
+        shell?.style.setProperty('--bass', bass.toFixed(3));
+      }
       raf = requestAnimationFrame(tick);
     };
 
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      shell?.style.setProperty('--bass', '0');
+    };
   }, [analyserRef, playing]);
 
   return (

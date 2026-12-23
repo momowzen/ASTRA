@@ -132,6 +132,14 @@ function formatTime(seconds: number): string {
   return `${mins}:${String(secs).padStart(2, '0')}`;
 }
 
+const COVER_COUNT = 100;
+
+function randomCoverNumber(exclude?: number): number {
+  let n = Math.floor(Math.random() * COVER_COUNT) + 1;
+  if (exclude && n === exclude) n = (n % COVER_COUNT) + 1;
+  return n;
+}
+
 /* The slider still reads 0-100%, but the audio graph multiplies the signal so
    "100%" actually plays at 200% loudness. A limiter after the gain tames the
    peaks that the extra headroom would otherwise clip. */
@@ -215,18 +223,24 @@ export default function MediaMusic({
   const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
   const isMuted = muted || volume === 0;
   const volumePct = (isMuted ? 0 : volume) * 100;
-  const coverStyle = useMemo(() => {
-    const key = current?.id ?? 'astra-cover';
-    let hash = 0;
-    for (let i = 0; i < key.length; i += 1) {
-      hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  // Each track change picks a fresh random cover from the 100-image pool;
+  // the same image is reused for the blurred panel backdrop.
+  const [coverNumber, setCoverNumber] = useState(() => randomCoverNumber());
+  const coverTrackRef = useRef<string | null>(null);
+  useEffect(() => {
+    const trackId = current?.id ?? null;
+    if (!trackId) return;
+    if (coverTrackRef.current === trackId) return;
+    if (coverTrackRef.current === null) {
+      coverTrackRef.current = trackId;
+      return;
     }
-    const hue = hash % 360;
-    return {
-      '--cover-hue': `${hue}`,
-      '--cover-hue-2': `${(hue + 58) % 360}`,
-    } as CSSProperties;
+    coverTrackRef.current = trackId;
+    setCoverNumber((previous) => randomCoverNumber(previous));
   }, [current?.id]);
+  const currentCover = current
+    ? `./assets/music-covers/astra-cover-${String(coverNumber).padStart(3, '0')}.jpg`
+    : '';
 
   const enterFs = useCallback(() => {
     setFs(true);
@@ -627,6 +641,7 @@ export default function MediaMusic({
         className={`panel-card music-shell${fs ? ' is-fs' : ''}${fs && !fsChrome ? ' is-idle' : ''}${
           fs && fsList ? ' is-fs-list' : ''
         }${mobileTab === 'lyrics' ? ' is-mobile-lyrics' : ''}${mobileTab === 'tracks' ? ' is-mobile-tracks' : ''}`}
+        style={{ '--music-bg-image': currentCover ? `url("${currentCover}")` : 'none' } as CSSProperties}
       >
         {/* Kept for now - replaced by the new bars visualizer under the track title.
         {active && <MusicStarfield analyserRef={analyserRef} playing={playing} />}
@@ -686,10 +701,10 @@ export default function MediaMusic({
             </div>
             <div className="music-stage">
               <div className="music-cover-wrap">
-                <div className="music-cover" style={coverStyle}>
-                  <img src="./assets/astra-crest.png" alt="" />
-                  <span className="music-cover-label">ASTRA</span>
-                  <span className="music-cover-sub">SONGS</span>
+                <div className="music-cover">
+                  <div className="music-cover-frame">
+                    {currentCover && <img className="music-cover-art" src={currentCover} alt="" />}
+                  </div>
                 </div>
               </div>
 
@@ -698,7 +713,13 @@ export default function MediaMusic({
                 <h3>{current?.title || '—'}</h3>
               </div>
 
-              <MusicVisualizer analyserRef={analyserRef} playing={playing} />
+              {streamError ? (
+                <div className="music-alert" role="alert">
+                  {t('media.streamError')}
+                </div>
+              ) : (
+                <MusicVisualizer analyserRef={analyserRef} playing={playing} />
+              )}
             </div>
 
             <section className="music-lyrics-card" aria-label={t('media.lyrics')}>
@@ -853,8 +874,6 @@ export default function MediaMusic({
                   </button>
                 </>
               )}
-
-              {streamError && <div className="music-alert">{t('media.streamError')}</div>}
 
               <audio
                 ref={audioRef}
