@@ -632,30 +632,6 @@ export default function MediaMusic({
         {active && <MusicStarfield analyserRef={analyserRef} playing={playing} />}
         */}
 
-        <div className="music-head">
-          <h2 className="music-head-title">{library?.folder || 'ASTRA SONGS'}</h2>
-          <div className="music-head-search" role="search">
-            <IconSearch />
-            <input
-              value={query}
-              autoComplete="off"
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t('media.searchPh')}
-              aria-label={t('media.searchPh')}
-            />
-            {query.trim() !== '' && (
-              <button
-                type="button"
-                className="music-search-clear"
-                aria-label={t('common.clear')}
-                onClick={() => setQuery('')}
-              >
-                <IconClose />
-              </button>
-            )}
-          </div>
-        </div>
-
         {loading ? (
           <div className="music-state music-state--loading">
             <span className="music-spinner" aria-hidden="true" />
@@ -910,6 +886,26 @@ export default function MediaMusic({
             <aside id="music-track-list" className="music-playlist">
               <div className="music-playlist-head">
                 <h3>{t('media.tracks')}</h3>
+                <div className="music-playlist-search" role="search">
+                  <IconSearch />
+                  <input
+                    value={query}
+                    autoComplete="off"
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={t('media.searchPh')}
+                    aria-label={t('media.searchPh')}
+                  />
+                  {query.trim() !== '' && (
+                    <button
+                      type="button"
+                      className="music-search-clear"
+                      aria-label={t('common.clear')}
+                      onClick={() => setQuery('')}
+                    >
+                      <IconClose />
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="music-list">

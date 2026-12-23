@@ -6149,35 +6149,13 @@ table.grid.dist-table thead th.ign-col {
   padding: 0;
 }
 
-.music-head {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 18px 20px 14px;
-}
-
-.music-head-title {
-  margin: 0;
-  min-width: 0;
-  overflow: hidden;
-  font-family: var(--display);
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: #f6f1e8;
-  text-overflow: ellipsis;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.music-head-search {
-  flex: none;
+.music-playlist-search {
+  flex: 1 1 auto;
   display: flex;
   align-items: center;
   gap: 8px;
-  width: min(260px, 38vw);
+  width: 100%;
+  min-width: 0;
   padding: 8px 12px;
   border: 1px solid rgba(235, 224, 204, 0.11);
   border-radius: 999px;
@@ -6185,13 +6163,13 @@ table.grid.dist-table thead th.ign-col {
   color: #8d877e;
 }
 
-.music-head-search svg {
+.music-playlist-search svg {
   flex: none;
   width: 14px;
   height: 14px;
 }
 
-.music-head-search input {
+.music-playlist-search input {
   flex: 1;
   min-width: 0;
   border: 0;
@@ -6203,11 +6181,11 @@ table.grid.dist-table thead th.ign-col {
   outline: none;
 }
 
-.music-head-search input::placeholder {
+.music-playlist-search input::placeholder {
   color: #7d776e;
 }
 
-.music-head-search .music-search-clear {
+.music-playlist-search .music-search-clear {
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -6221,7 +6199,7 @@ table.grid.dist-table thead th.ign-col {
   cursor: pointer;
 }
 
-.music-head-search .music-search-clear svg {
+.music-playlist-search .music-search-clear svg {
   width: 12px;
   height: 12px;
 }
@@ -6253,7 +6231,7 @@ table.grid.dist-table thead th.ign-col {
       'stage lyrics playlist'
       'dock dock dock';
     gap: 16px;
-    padding: 0 20px 18px;
+    padding: 16px 20px 18px;
     overflow: hidden;
   }
 
@@ -6400,12 +6378,23 @@ table.grid.dist-table thead th.ign-col {
   border-left: 1px solid rgba(235, 224, 204, 0.1);
 }
 
-.music-playlist-head {
+.music-shell .music-playlist-head {
   flex: none;
-  padding: 0 6px 10px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 0 2px 10px;
+  margin-bottom: 8px;
+  border: 0;
+  border-bottom: 1px solid rgba(235, 224, 204, 0.09);
+  border-radius: 0;
+  background: transparent;
 }
 
 .music-playlist-head h3 {
+  flex: none;
   margin: 0;
   font-family: var(--display);
   font-size: 22px;
@@ -6562,31 +6551,13 @@ table.grid.dist-table thead th.ign-col {
 }
 
 @media (max-width: 1200px) {
-  .music-head {
-    gap: 10px;
-    padding: 12px 12px 8px;
-  }
-
-  .music-head-title {
-    flex: none;
-    max-width: 52%;
-    font-size: 18px;
-  }
-
-  .music-head-search {
-    flex: 1;
-    width: auto;
-    max-width: 190px;
-    padding: 7px 10px;
-  }
-
   .music-layout {
     flex: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
     gap: 12px;
-    padding: 0 12px 120px;
+    padding: 12px 12px 120px;
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -6780,11 +6751,6 @@ table.grid.dist-table thead th.ign-col {
   .music-dock .music-range--volume {
     width: 56px;
   }
-}
-
-/* Music header: no rule under the title. */
-.music-head {
-  border-bottom: 0;
 }
 
 @media (max-width: 900px) {
