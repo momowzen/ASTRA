@@ -238,8 +238,14 @@ export default function MediaMusic({
     coverTrackRef.current = trackId;
     setCoverNumber((previous) => randomCoverNumber(previous));
   }, [current?.id]);
+  // Resolve to an absolute URL: the blurred backdrop consumes this through a
+  // CSS variable in an external stylesheet, where a relative url() would
+  // resolve against /assets/ instead of the page (breaking /ASTRA/ deploys).
   const currentCover = current
-    ? `./assets/music-covers/astra-cover-${String(coverNumber).padStart(3, '0')}.jpg`
+    ? new URL(
+        `./assets/music-covers/astra-cover-${String(coverNumber).padStart(3, '0')}.jpg`,
+        document.baseURI,
+      ).href
     : '';
 
   const enterFs = useCallback(() => {
