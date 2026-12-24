@@ -6860,6 +6860,64 @@ table.grid.dist-table thead th.ign-col {
   }
 }
 
+/* Phones: the controls row scales fluidly with the dock width from tiny
+   (~280px) viewports up to ~430px, then holds full size. This keeps the
+   buttons and volume group inset from the card border instead of colliding
+   with it or with each other. */
+@media (max-width: 640px) {
+  .music-shell:not(.is-fs) .music-dock {
+    container-type: inline-size;
+    gap: 8px clamp(3px, calc(5.455vw - 11.455px), 12px);
+  }
+
+  .music-shell:not(.is-fs) .music-dock .music-controls {
+    gap: clamp(1px, calc(3.636cqw - 5.018px), 8px);
+  }
+
+  .music-shell:not(.is-fs) .music-dock .music-control {
+    width: clamp(20px, calc(5.455cqw + 14.473px), 34px);
+    height: clamp(20px, calc(5.455cqw + 14.473px), 34px);
+  }
+
+  .music-shell:not(.is-fs) .music-dock .music-control--play {
+    width: clamp(18px, calc(4.545cqw + 13.727px), 30px);
+    height: clamp(18px, calc(4.545cqw + 13.727px), 30px);
+  }
+
+  .music-shell:not(.is-fs) .music-dock .music-control svg {
+    width: clamp(10px, calc(2.727cqw + 7.236px), 17px);
+    height: clamp(10px, calc(2.727cqw + 7.236px), 17px);
+  }
+
+  .music-shell:not(.is-fs) .music-dock .music-control--play .music-spinner {
+    width: clamp(10px, calc(2.727cqw + 6.236px), 16px);
+    height: clamp(10px, calc(2.727cqw + 6.236px), 16px);
+  }
+
+  .music-shell:not(.is-fs) .music-dock .music-volume {
+    gap: clamp(1px, calc(3.636cqw - 5.018px), 8px);
+  }
+
+  .music-shell:not(.is-fs) .music-dock .music-volume-btn {
+    width: clamp(16px, calc(5.455cqw + 8.473px), 28px);
+    height: clamp(16px, calc(5.455cqw + 8.473px), 28px);
+  }
+
+  .music-shell:not(.is-fs) .music-dock .music-volume-btn svg {
+    width: clamp(10px, calc(2.727cqw + 6.236px), 16px);
+    height: clamp(10px, calc(2.727cqw + 6.236px), 16px);
+  }
+
+  .music-shell:not(.is-fs) .music-dock .music-range--volume {
+    width: clamp(8px, calc(27.273cqw - 41.636px), 56px);
+  }
+
+  .music-shell:not(.is-fs) .music-dock .music-bg-toggle {
+    width: clamp(16px, calc(10.909cqw - 3.055px), 36px);
+    height: clamp(16px, calc(10.909cqw - 3.055px), 36px);
+  }
+}
+
 @media (max-width: 900px) {
   /* The stage fills the screen height and centres the artwork and title. */
   .music-shell:not(.is-mobile-lyrics):not(.is-mobile-tracks) .music-stage {
