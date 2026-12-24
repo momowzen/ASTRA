@@ -4,8 +4,6 @@ import { ApiError, apiBase, getLyrics, getMedia } from '../api';
 import type { MediaResponse } from '../types';
 import { useLang } from '../i18n';
 import { IconClose, IconMusic, IconRefresh, IconSearch } from './icons';
-import MusicStarfield from './MusicStarfield';
-import MusicVisualizer from './MusicVisualizer';
 
 function IconPlay() {
   return (
@@ -170,7 +168,8 @@ export default function MediaMusic({
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(() => {
     try {
-      const saved = Number(localStorage.getItem('astra.music.volume'));
+      const raw = localStorage.getItem('astra.music.volume');
+      const saved = raw === null ? NaN : Number(raw);
       return Number.isFinite(saved) && saved >= 0 && saved <= 1 ? saved : 0.78;
     } catch {
       return 0.78;
@@ -192,6 +191,9 @@ export default function MediaMusic({
   const audioCtxRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const sourceRef = useRef<MediaElementAudioSourceNode | null>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
+  const playingRef = useRef(playing);
+  playingRef.current = playing;
   const [lyricsLoading, setLyricsLoading] = useState(false);
   const [lyricsText, setLyricsText] = useState<string | null>(null);
   const lyricsReqRef = useRef(0);
@@ -200,6 +202,57 @@ export default function MediaMusic({
   const tracks = useMemo(() => library?.tracks ?? [], [library]);
   const current = tracks[index] ?? null;
   const currentStream = current ? `${apiBase()}${current.stream}` : undefined;
+
+  // Drive the cover's bass pulse from the shared analyser through `--bass`.
+  // No visualizer layer: the reaction lives entirely in the artwork CSS.
+  useEffect(() => {
+    const shell = shellRef.current;
+    if (!shell) return;
+    let data = new Uint8Array(128);
+    let raf = 0;
+    let last = 0;
+    let bass = 0;
+    let shownBass = -1;
+
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      if (shell.offsetParent === null) {
+        last = 0;
+        return;
+      }
+      const dt = last ? Math.min(64, now - last) : 16.67;
+      last = now;
+      const analyser = playingRef.current ? analyserRef.current : null;
+      let targetBass = 0;
+      if (analyser) {
+        if (data.length !== analyser.frequencyBinCount) {
+          data = new Uint8Array(analyser.frequencyBinCount);
+        }
+        analyser.getByteFrequencyData(data);
+        const binHz = analyser.context.sampleRate / 2 / data.length;
+        const lowStart = Math.max(1, Math.floor(25 / binHz));
+        const lowEnd = Math.min(data.length - 1, Math.max(lowStart, Math.ceil(160 / binHz)));
+        let lowSum = 0;
+        for (let b = lowStart; b <= lowEnd; b += 1) lowSum += data[b];
+        const low = lowSum / (lowEnd - lowStart + 1) / 255;
+        targetBass = Math.min(1, Math.max(0, (low - 0.12) * 1.35));
+      }
+      // Fast attack, slow release: kicks punch and the cover settles softly.
+      const k = 1 - Math.exp(-dt / (targetBass > bass ? 45 : 220));
+      bass += (targetBass - bass) * k;
+      if (targetBass === 0 && bass < 0.01) bass = 0;
+      if (Math.abs(bass - shownBass) > 0.002) {
+        shownBass = bass;
+        shell.style.setProperty('--bass', bass.toFixed(3));
+      }
+    };
+
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      shell.style.setProperty('--bass', '0');
+    };
+  }, []);
 
   /* Lyrics for the current track load into the lyrics card automatically. */
   useEffect(() => {
@@ -644,15 +697,12 @@ export default function MediaMusic({
   return (
     <section className={`music-view${active ? '' : ' is-hidden'}`} aria-hidden={active ? undefined : true}>
       <div
+        ref={shellRef}
         className={`panel-card music-shell${fs ? ' is-fs' : ''}${fs && !fsChrome ? ' is-idle' : ''}${
           fs && fsList ? ' is-fs-list' : ''
         }${mobileTab === 'lyrics' ? ' is-mobile-lyrics' : ''}${mobileTab === 'tracks' ? ' is-mobile-tracks' : ''}`}
         style={{ '--music-bg-image': currentCover ? `url("${currentCover}")` : 'none' } as CSSProperties}
       >
-        {/* Kept for now - replaced by the new bars visualizer under the track title.
-        {active && <MusicStarfield analyserRef={analyserRef} playing={playing} />}
-        */}
-
         {loading ? (
           <div className="music-state music-state--loading">
             <span className="music-spinner" aria-hidden="true" />
@@ -719,12 +769,10 @@ export default function MediaMusic({
                 <h3>{current?.title || '—'}</h3>
               </div>
 
-              {streamError ? (
+              {streamError && (
                 <div className="music-alert" role="alert">
                   {t('media.streamError')}
                 </div>
-              ) : (
-                <MusicVisualizer analyserRef={analyserRef} playing={playing} />
               )}
             </div>
 
@@ -910,7 +958,6 @@ export default function MediaMusic({
 
             <aside id="music-track-list" className="music-playlist">
               <div className="music-playlist-head">
-                <h3>{t('media.tracks')}</h3>
                 <div className="music-playlist-search" role="search">
                   <IconSearch />
                   <input

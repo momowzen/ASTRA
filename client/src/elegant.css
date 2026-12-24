@@ -6341,11 +6341,12 @@ table.grid.dist-table thead th.ign-col {
   }
 }
 
-/* Stage: cover, now playing, bars */
+/* Stage: cover, now playing */
 .music-stage {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 12px;
   padding: 22px 20px 14px;
   overflow: hidden;
@@ -6363,6 +6364,7 @@ table.grid.dist-table thead th.ign-col {
   gap: 4px;
   width: 100%;
   max-width: none;
+  margin-top: 10px;
   text-align: center;
 }
 
@@ -6391,27 +6393,6 @@ table.grid.dist-table thead th.ign-col {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: #8d877e;
-}
-
-.music-visualizer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  width: 100%;
-  max-width: 340px;
-  height: 44px;
-  padding-top: 4px;
-}
-
-.music-visualizer span {
-  flex: 1 1 0;
-  min-width: 2px;
-  height: calc(3px + var(--v, 0) * var(--bar-max, 38px));
-  border-radius: 2px;
-  background: linear-gradient(180deg, #f0dfc3, #b09b78);
-  opacity: calc(0.35 + var(--v, 0) * 0.65);
-  transition: height 90ms linear;
 }
 
 /* Lyrics card */
@@ -6715,9 +6696,9 @@ table.grid.dist-table thead th.ign-col {
 
   .music-dock {
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
     z-index: 3;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
@@ -6725,7 +6706,7 @@ table.grid.dist-table thead th.ign-col {
       'controls volume';
     gap: 8px 12px;
     padding: 12px 14px 14px;
-    border-radius: 18px 18px 0 0;
+    border-radius: 18px;
     background: linear-gradient(165deg, rgba(20, 20, 26, 0.97), rgba(8, 8, 11, 0.99));
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
@@ -6736,32 +6717,32 @@ table.grid.dist-table thead th.ign-col {
   }
 }
 
-/* Mobile music: only the player is visible by default; lyrics and the track
-   list open from the segmented tabs. */
+/* Mobile and compact desktop: only the player is visible by default;
+   lyrics and the track list open from the plain tab labels. */
 .music-mobile-tabs {
   display: none;
 }
 
 @media (max-width: 1200px) {
+  /* Tabs read as plain labels: no dark plate, an underline marks the active one. */
   .music-mobile-tabs {
-    position: sticky;
-    top: 0;
-    z-index: 2;
+    position: static;
     display: flex;
     gap: 4px;
-    padding: 3px;
-    border: 1px solid rgba(235, 224, 204, 0.1);
-    border-radius: 999px;
-    background: rgba(10, 10, 13, 0.92);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    padding: 0 0 4px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 
   .music-mobile-tabs button {
     flex: 1;
-    padding: 7px 10px;
+    padding: 6px 8px;
     border: 0;
-    border-radius: 999px;
+    border-bottom: 1px solid transparent;
+    border-radius: 0;
     background: transparent;
     color: #8d877e;
     font-family: var(--font);
@@ -6773,7 +6754,8 @@ table.grid.dist-table thead th.ign-col {
   }
 
   .music-mobile-tabs button[aria-selected='true'] {
-    background: rgba(216, 193, 155, 0.14);
+    border-bottom-color: rgba(216, 193, 155, 0.5);
+    background: transparent;
     color: #f0e1c7;
   }
 
@@ -6802,7 +6784,7 @@ table.grid.dist-table thead th.ign-col {
   }
 }
 
-/* Player stage: centre the cover, title and bars as one group. */
+/* Player stage: centre the cover and title. */
 @media (min-width: 901px) {
   .music-stage {
     justify-content: center;
@@ -6879,31 +6861,7 @@ table.grid.dist-table thead th.ign-col {
 }
 
 @media (max-width: 900px) {
-  /* Tabs read as plain labels: no dark plate, an underline marks the active one. */
-  .music-mobile-tabs {
-    position: static;
-    padding: 0 0 4px;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-
-  .music-mobile-tabs button {
-    padding: 6px 8px;
-    border-bottom: 1px solid transparent;
-    border-radius: 0;
-    background: transparent;
-  }
-
-  .music-mobile-tabs button[aria-selected='true'] {
-    border-bottom-color: rgba(216, 193, 155, 0.5);
-    background: transparent;
-    color: #f0e1c7;
-  }
-
-  /* The stage fills the screen height and centres the cover, title and bars. */
+  /* The stage fills the screen height and centres the artwork and title. */
   .music-shell:not(.is-mobile-lyrics):not(.is-mobile-tracks) .music-stage {
     flex: 1 1 auto;
     justify-content: center;
@@ -6957,23 +6915,15 @@ table.grid.dist-table thead th.ign-col {
   .music-stage .music-now-info h3 {
     font-size: clamp(16px, 3vh, 30px);
   }
-
-  .music-visualizer {
-    height: clamp(24px, 5vh, 44px);
-    gap: clamp(2px, 0.25vh, 3px);
-  }
-
-  .music-visualizer span {
-    --bar-max: clamp(16px, 3.6vh, 38px);
-  }
 }
 
 /* Half-size desktop: the cover grows to soak up the free height, staying a
-   square of the smaller dimension (no awkward empty band under the bars). */
+   square of the smaller dimension (no awkward empty band under the artwork). */
 @media (min-width: 901px) and (max-width: 1200px) {
   .music-shell:not(.is-fs) .music-stage .music-cover-wrap {
     flex: 1 1 auto;
     min-height: 0;
+    max-height: 260px;
     width: 100%;
     container-type: size;
     display: flex;
@@ -6984,6 +6934,19 @@ table.grid.dist-table thead th.ign-col {
   .music-shell:not(.is-fs) .music-stage .music-cover {
     width: min(100cqw, 100cqh);
     height: min(100cqw, 100cqh);
+  }
+}
+
+/* Desktop with a short window (for example a wide strip across half the
+   screen): derive the artwork size from the stage's own content height so the
+   cover shrinks to leave room for the title instead of overflowing. */
+@media (min-width: 1201px) {
+  .music-shell:not(.is-fs) .music-stage {
+    container-type: size;
+  }
+
+  .music-shell:not(.is-fs) .music-stage .music-cover-wrap {
+    width: min(100%, 300px, max(48px, calc(100cqh - 76px)));
   }
 }
 

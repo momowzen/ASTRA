@@ -221,7 +221,11 @@ export async function streamMediaTrack(req: Request, res: Response): Promise<voi
 /* -------------------------------------------------------------------------- */
 
 const LYRICS_CHUNK_BYTES = 262144;
-const lyricsCache = new Map<string, string | null>();
+// Cache lyrics briefly so toggling tracks does not re-fetch the tag, while a
+// Drive edit or a transient miss (for example a file replaced after an earlier
+// read) is picked up without needing a server restart.
+const LYRICS_CACHE_TTL_MS = 5 * 60 * 1000;
+const lyricsCache = new Map<string, { lyrics: string | null; expiresAt: number }>();
 
 function syncsafeInt(buf: Buffer, offset: number): number {
   return (
@@ -339,17 +343,18 @@ async function fetchDriveBytes(id: string, end: number): Promise<Buffer> {
 
 /**
  * Reads the lyrics embedded in a track's ID3 tag. Only the tag bytes are
- * fetched from Drive (a ranged request), and the result is cached per id -
- * including "no lyrics" - so repeated toggles do not hit the network.
+ * fetched from Drive (a ranged request), and the result is cached per id for a
+ * short window so repeated toggles do not hit the network.
  */
 export async function getTrackLyrics(id: string): Promise<string | null> {
-  if (lyricsCache.has(id)) return lyricsCache.get(id) ?? null;
+  const cached = lyricsCache.get(id);
+  if (cached && cached.expiresAt > Date.now()) return cached.lyrics;
   const track = await findTrack(id);
   if (!track) return null;
   let buf = await fetchDriveBytes(id, LYRICS_CHUNK_BYTES - 1);
   const tagEnd = id3TagEnd(buf);
   if (tagEnd > buf.length) buf = await fetchDriveBytes(id, tagEnd + 1023);
   const lyrics = extractEmbeddedLyrics(buf);
-  lyricsCache.set(id, lyrics);
+  lyricsCache.set(id, { lyrics, expiresAt: Date.now() + LYRICS_CACHE_TTL_MS });
   return lyrics;
 }
