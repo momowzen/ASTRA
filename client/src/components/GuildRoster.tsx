@@ -6,7 +6,6 @@ import { useLang } from '../i18n';
 import { bossLabel, valueLabel } from '../display';
 import { computeNextSpawn, formatRemaining, useBossData } from '../bossSchedule';
 import AnimatedNumber from './AnimatedNumber';
-import Avatar from './Avatar';
 import { IconGem, IconTrendingUp, IconTrophy, IconUsers } from './icons';
 
 interface Props {
@@ -307,12 +306,6 @@ export default function GuildRoster({ data }: Props) {
     }));
   }, [withCp, t]);
 
-  const cpRank = useMemo(
-    () => [...withCp].sort((a, b) => b.cp - a.cp || a.ign.localeCompare(b.ign)),
-    [withCp],
-  );
-  const cpHalf = Math.ceil(cpRank.length / 2);
-
   const weaponSummary = useMemo(() => columnSummary(equipment, 'MAIN WEAPON'), [equipment]);
 
   return (
@@ -372,82 +365,6 @@ export default function GuildRoster({ data }: Props) {
           )}
           </div>
         </div>
-
-      <div className="table-card cp-rank-wide">
-        <div className="table-meta">
-          <div className="table-meta-info">
-            <span>{t('roster.cpRank')} · {cpRank.length} {t('roster.members')}</span>
-          </div>
-        </div>
-        <div className="table-scroll">
-          <table className="grid cp-rank-table">
-            <thead>
-              <tr className="labels single">
-                <th className="rownum">#</th>
-                <th className="ign-col">IGN</th>
-                <th>{t('roster.cp')}</th>
-                <th className="rownum">#</th>
-                <th className="ign-col">IGN</th>
-                <th>{t('roster.cp')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {cpRank.slice(0, cpHalf).map((m, i) => {
-                const right = cpRank[cpHalf + i];
-                return (
-                  <tr key={m.ign}>
-                    <td className={`rownum ${i < 3 ? `rank-${i + 1}` : ''}`}>{i + 1}</td>
-                    <td className="ign-col">
-                      <div className="cell roster-name">
-                        <Avatar
-                          ign={m.ign}
-                          src={data.avatars?.[m.ign.trim().toLowerCase()]}
-                          className="mini-avatar"
-                        />
-                        {m.ign}
-                      </div>
-                    </td>
-                    <td>
-                      <div className="cell cp-value">{formatCp(String(m.cp))}</div>
-                    </td>
-                    {right ? (
-                      <>
-                        <td className="rownum">{cpHalf + i + 1}</td>
-                        <td className="ign-col">
-                          <div className="cell roster-name">
-                            <Avatar
-                              ign={right.ign}
-                              src={data.avatars?.[right.ign.trim().toLowerCase()]}
-                              className="mini-avatar"
-                            />
-                            {right.ign}
-                          </div>
-                        </td>
-                        <td>
-                          <div className="cell cp-value">{formatCp(String(right.cp))}</div>
-                        </td>
-                      </>
-                    ) : (
-                      <>
-                        <td className="rownum" />
-                        <td className="ign-col" />
-                        <td />
-                      </>
-                    )}
-                  </tr>
-                );
-              })}
-              {cpRank.length === 0 && (
-                <tr>
-                  <td colSpan={6}>
-                    <div className="empty">{t('roster.noCp')}</div>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
       </div>
     </div>
   );
