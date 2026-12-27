@@ -2625,9 +2625,17 @@ table.grid td .cell {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+/* Long free-text values wrap inside a readable measure instead of clipping. */
+table.grid td .cell.cell-wrap {
   max-width: 360px;
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-align: left;
 }
 
 table.grid td .cell.ign-cell {

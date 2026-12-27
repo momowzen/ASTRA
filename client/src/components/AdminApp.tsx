@@ -1105,7 +1105,7 @@ export default function AdminApp({
                                 onChange={(iso) => void commitCell(r.row, c.index, iso)}
                               />
                             ) : (
-                                <div className={`cell${isCpLabel(c.label) ? ' cp-value' : ''}${c.index === 0 ? ' ign-cell' : ''}`} title={shown} style={{ color: optionColor(value) }}>
+                                <div className={`cell${isCpLabel(c.label) ? ' cp-value' : ''}${c.index === 0 ? ' ign-cell' : ''}${shown.length > 32 || shown.includes('\n') ? ' cell-wrap' : ''}`} title={shown} style={{ color: optionColor(value) }}>
                                 {c.index === 0 && (
                                   <Avatar
                                     ign={String(value)}

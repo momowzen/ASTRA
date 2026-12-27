@@ -4,7 +4,7 @@ import { ApiError, getActivity } from '../api';
 import { useLang } from '../i18n';
 import { colLabel, tabLabel } from '../display';
 import { Select } from './Dropdown';
-import { IconClose, IconHistory, IconRefresh, IconSearch } from './icons';
+import { IconCamera, IconClose, IconHistory, IconRefresh, IconSearch } from './icons';
 
 const SOURCES: { value: '' | ActivitySource; key: string }[] = [
   { value: '', key: 'activity.allSources' },
@@ -26,6 +26,61 @@ function sourceKey(source: ActivitySource): string {
   if (source === 'admin') return 'activity.sourceAdmin';
   if (source === 'sheet') return 'activity.sourceSheet';
   return 'activity.sourceSystem';
+}
+
+function isImageData(value: string): boolean {
+  return /^data:image\//i.test(value);
+}
+
+function ActivityImage({ src, alt, isNew }: { src: string; alt: string; isNew?: boolean }) {
+  const [failed, setFailed] = useState(false);
+  const tone = isNew ? ' activity-value--new' : '';
+  if (failed) {
+    return (
+      <span
+        className={`activity-value activity-value--image activity-image-fallback${tone}`}
+        role="img"
+        aria-label={alt}
+        title={alt}
+      >
+        <IconCamera />
+      </span>
+    );
+  }
+  return (
+    <span className={`activity-value activity-value--image${tone}`}>
+      <img
+        className="activity-image-thumb"
+        src={src}
+        alt={alt}
+        onError={() => setFailed(true)}
+      />
+    </span>
+  );
+}
+
+function ActivityValue({
+  value,
+  isNew,
+  emptyLabel,
+  imageAlt,
+}: {
+  value: string;
+  isNew?: boolean;
+  emptyLabel: string;
+  imageAlt: string;
+}) {
+  if (isImageData(value)) {
+    return <ActivityImage src={value} alt={imageAlt} isNew={isNew} />;
+  }
+  return (
+    <span
+      className={`activity-value${isNew ? ' activity-value--new' : ''}${value ? '' : ' is-empty'}`}
+      title={value || undefined}
+    >
+      {value || emptyLabel}
+    </span>
+  );
 }
 
 export default function ActivityLog() {
@@ -265,20 +320,19 @@ export default function ActivityLog() {
                         </div>
                       </td>
                       <td data-label={t('activity.previous')}>
-                        <span
-                          className={`activity-value${entry.previous ? '' : ' is-empty'}`}
-                          title={entry.previous}
-                        >
-                          {entry.previous || '—'}
-                        </span>
+                        <ActivityValue
+                          value={entry.previous || ''}
+                          emptyLabel="—"
+                          imageAlt={t('member.profilePicture')}
+                        />
                       </td>
                       <td data-label={t('activity.next')}>
-                        <span
-                          className={`activity-value activity-value--new${entry.next ? '' : ' is-empty'}`}
-                          title={entry.next}
-                        >
-                          {entry.next || '—'}
-                        </span>
+                        <ActivityValue
+                          value={entry.next || ''}
+                          isNew
+                          emptyLabel="—"
+                          imageAlt={t('member.profilePicture')}
+                        />
                       </td>
                     </tr>
                   );

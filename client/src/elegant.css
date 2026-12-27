@@ -6377,9 +6377,9 @@ table.grid.dist-table thead th.ign-col {
   margin-top: 0;
 }
 
-/* Member roster: all six columns share the width evenly. */
+/* Member roster: auto-layout columns so every value keeps its full width. */
 .roster-grid {
-  table-layout: fixed;
+  table-layout: auto;
   width: 100%;
   min-width: 620px;
 }
@@ -6388,13 +6388,19 @@ table.grid.dist-table thead th.ign-col {
 .roster-grid td,
 .roster-grid th.ign-col,
 .roster-grid td.ign-col {
-  width: 16.667%;
   white-space: nowrap;
 }
 
+.roster-grid td .cell {
+  width: max-content;
+  max-width: none;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
 .roster-grid td .roster-name {
-  min-width: 0;
-  overflow: hidden;
+  min-width: max-content;
+  overflow: visible;
 }
 
 /* ---------- Music: player rework ---------- */

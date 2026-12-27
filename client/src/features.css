@@ -1023,20 +1023,16 @@ table.grid.roster-grid td .roster-name {
 .activity-actor {
   display: block;
   margin-top: 4px;
-  overflow: hidden;
   color: var(--faint);
   font-family: var(--mono);
   font-size: var(--fs-micro);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .activity-member {
   color: var(--text);
   font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .activity-field {
@@ -1052,18 +1048,14 @@ table.grid.roster-grid td .roster-name {
   font-size: var(--fs-micro);
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .activity-field-name {
   color: var(--text);
   font-size: var(--fs-xs);
   line-height: 1.4;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .activity-field-name small {
@@ -1088,13 +1080,12 @@ table.grid.roster-grid td .roster-name {
 .activity-value {
   display: block;
   max-width: 100%;
-  overflow: hidden;
   color: #d7b09a;
   font-family: var(--mono);
   font-size: var(--fs-micro);
   line-height: 1.5;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .activity-value--new {
@@ -1103,6 +1094,34 @@ table.grid.roster-grid td .roster-name {
 
 .activity-value.is-empty {
   color: var(--faint);
+}
+
+.activity-value--image {
+  width: 44px;
+  height: 44px;
+}
+
+.activity-image-thumb {
+  display: block;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(167, 184, 173, 0.2);
+  border-radius: var(--r-sm);
+  object-fit: cover;
+}
+
+.activity-image-fallback {
+  display: inline-grid;
+  place-items: center;
+  border: 1px dashed rgba(167, 184, 173, 0.24);
+  border-radius: var(--r-sm);
+  background: rgba(167, 184, 173, 0.04);
+  color: var(--faint);
+}
+
+.activity-image-fallback svg {
+  width: 18px;
+  height: 18px;
 }
 
 .activity-state {
