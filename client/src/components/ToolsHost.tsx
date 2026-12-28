@@ -17,8 +17,9 @@ import { useEffect, useRef } from 'react';
  *     the lifetime of the document. app.js is a global program (timers,
  *     Firestore listeners, document-level input handlers) that keeps writing
  *     to its nodes, so `.tools-root` stays mounted at all times and is hidden
- *     with CSS while another view is open; `visible` only controls when the
- *     app first boots.
+ *     with CSS while another view is open; `visible` controls when the tools
+ *     view boots and is shown, while `eager` can boot it hidden (for example
+ *     to keep a persisted voice alarm running on another view).
  *
  * Once running, app.js exposes `window.ASTRA_TOOLS` - the API MemberApp uses
  * (`setPage`/`setLang`/`toggleAlarm`/status callbacks) via its `toolsApi()`.
@@ -28,7 +29,7 @@ import { useEffect, useRef } from 'react';
 
 const TOOLS_DIR = 'tools/';
 /** Keep in sync with the `?v=` stamp on the app.js script tag in `tools/index.html`. */
-const APP_JS = `${TOOLS_DIR}app.js?v=20261209a01`;
+const APP_JS = `${TOOLS_DIR}app.js?v=20261228a02`;
 const FIREBASE_JS = [
   'https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js',
   'https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js',
@@ -212,18 +213,20 @@ async function bootTools(root: HTMLElement): Promise<void> {
 export interface ToolsHostProps {
   /** Whether the tools view is the active view (boot on first activation). */
   visible: boolean;
+  /** Boot the tools app while hidden so background features (voice alarm) keep working. */
+  eager?: boolean;
   /** Fired once `window.ASTRA_TOOLS` is available (again on each activation). */
   onLoad: () => void;
 }
 
-export default function ToolsHost({ visible, onLoad }: ToolsHostProps) {
+export default function ToolsHost({ visible, eager = false, onLoad }: ToolsHostProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const onLoadRef = useRef(onLoad);
   onLoadRef.current = onLoad;
 
   useEffect(() => {
     const root = rootRef.current;
-    if (!visible || !root) return;
+    if ((!visible && !eager) || !root) return;
     // ToolsHost stays mounted for the whole session (the tools mini-app is only
     // hidden via CSS), so it is safe to fire onLoad whenever boot resolves.
     // Gating on a `cancelled` flag made onLoad silently no-op under React
@@ -233,7 +236,7 @@ export default function ToolsHost({ visible, onLoad }: ToolsHostProps) {
       () => onLoadRef.current(),
       (err) => console.error(err),
     );
-  }, [visible]);
+  }, [visible, eager]);
 
   return <div ref={rootRef} className={`tools-root${visible ? '' : ' is-off'}`} />;
 }

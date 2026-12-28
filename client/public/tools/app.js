@@ -127,24 +127,165 @@ function langNext(){
       requestAnimationFrame(()=>requestAnimationFrame(positionNavIndicator));
     }
 
+    const alarmVolume=1;
     let alarmOn=false;
     const ttsSpoken=new Set();
     const ttsArmed=new Map();
     const ttsTenArmed=new Set();
-    function toggleAlarm(){
-      alarmOn=!alarmOn;
+    let alarmChime=null,alarmChimeUrl='',lastAlarmChimeAt=0;
+    let alarmWorker=null,alarmWorkerUrl='',alarmDomTimer=null,alarmTickerRunning=false;
+
+    /* Speech synthesis can be cut off while the tab is hidden or minimized;
+       this generated chime plays through an audio element like BG music. */
+    function buildAlarmChime(){
+      try{
+        const rate=22050;
+        const notes=[{f:783.99,at:0,amp:0.46},{f:1046.5,at:0.2,amp:0.44},{f:1318.51,at:0.4,amp:0.42}];
+        const count=Math.floor(rate*1.1);
+        const buf=new ArrayBuffer(44+count*2);
+        const v=new DataView(buf);
+        const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+        w(0,'RIFF');v.setUint32(4,36+count*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,count*2,true);
+        for(let i=0;i<count;i++){
+          const t=i/rate;
+          let sample=0;
+          for(const note of notes){
+            const dt=t-note.at;
+            if(dt<0||dt>0.7)continue;
+            const env=Math.min(1,dt/0.01)*Math.exp(-dt*8.5);
+            sample+=note.amp*env*(Math.sin(2*Math.PI*note.f*dt)+0.22*Math.sin(4*Math.PI*note.f*dt)+0.06*Math.sin(6*Math.PI*note.f*dt));
+          }
+          sample=Math.max(-1,Math.min(1,sample));
+          v.setInt16(44+i*2,sample<0?Math.round(sample*0x8000):Math.round(sample*0x7FFF),true);
+        }
+        if(!window.URL||typeof URL.createObjectURL!=='function'||typeof Blob==='undefined')return '';
+        return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}));
+      }catch(e){return ''}
+    }
+    function ensureAlarmChime(){
+      if(alarmChime)return alarmChime;
+      if(!alarmChimeUrl)alarmChimeUrl=buildAlarmChime();
+      if(!alarmChimeUrl)return null;
+      try{
+        const a=new Audio(alarmChimeUrl);
+        a.preload='auto';
+        a.volume=alarmVolume;
+        alarmChime=a;
+        return a;
+      }catch(e){return null}
+    }
+    function primeAlarmAudio(){
+      if(alarmVolume<=0)return;
+      const a=ensureAlarmChime();
+      if(!a||!a.paused)return;
+      try{
+        a.muted=true;
+        a.volume=alarmVolume;
+        a.currentTime=0;
+        const p=a.play();
+        if(p&&p.then){
+          p.then(()=>{
+            if(a.muted){
+              a.pause();
+              a.currentTime=0;
+              a.muted=false;
+              a.volume=alarmVolume;
+            }
+          }).catch(()=>{a.muted=false;a.volume=alarmVolume;});
+        }else{
+          a.pause();a.currentTime=0;a.muted=false;a.volume=alarmVolume;
+        }
+      }catch(e){a.muted=false;a.volume=alarmVolume;}
+    }
+    function playAlarmChime(){
+      if(alarmVolume<=0)return;
+      const n=now();
+      if(n-lastAlarmChimeAt<1200)return;
+      lastAlarmChimeAt=n;
+      const a=ensureAlarmChime();
+      if(!a)return;
+      try{
+        a.muted=false;
+        a.volume=alarmVolume;
+        a.currentTime=0;
+        const p=a.play();
+        if(p&&p.catch)p.catch(()=>{});
+      }catch(e){}
+    }
+    function nudgeAlarmSpeech(){
+      const synth=window.speechSynthesis;
+      if(!synth)return;
+      try{if(synth.paused)synth.resume()}catch(e){}
+    }
+    function primeSpeech(){
+      if(!window.speechSynthesis)return;
+      try{
+        syncVoices();
+        window.speechSynthesis.resume();
+        const u=new SpeechSynthesisUtterance('');
+        u.volume=0;
+        window.speechSynthesis.speak(u);
+      }catch(e){}
+    }
+    function startAlarmTicker(){
+      if(alarmTickerRunning)return;
+      alarmTickerRunning=true;
+      let workerOk=false;
+      try{
+        if(typeof Worker!=='undefined'&&window.URL&&typeof URL.createObjectURL==='function'&&typeof Blob!=='undefined'){
+          const source="var id=0;self.onmessage=function(e){if(e.data==='start'){clearInterval(id);id=setInterval(function(){self.postMessage(1)},1000)}else if(e.data==='stop'){clearInterval(id);id=0;}};";
+          alarmWorkerUrl=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+          alarmWorker=new Worker(alarmWorkerUrl);
+          alarmWorker.onmessage=function(){if(alarmOn){ttsCheck();nudgeAlarmSpeech();}};
+          alarmWorker.onerror=function(){};
+          alarmWorker.postMessage('start');
+          workerOk=true;
+        }
+      }catch(e){alarmWorker=null;workerOk=false;}
+      // Window timers are throttled in hidden tabs; the worker keeps checks
+      // on schedule, and this interval is both the visible sync and fallback.
+      alarmDomTimer=setInterval(function(){
+        if(!alarmOn)return;
+        ttsCheck();
+        nudgeAlarmSpeech();
+      },workerOk?3000:1000);
+    }
+    function stopAlarmTicker(){
+      alarmTickerRunning=false;
+      if(alarmDomTimer){clearInterval(alarmDomTimer);alarmDomTimer=null;}
+      if(alarmWorker){try{alarmWorker.postMessage('stop');alarmWorker.terminate()}catch(e){}alarmWorker=null;}
+      if(alarmWorkerUrl){try{URL.revokeObjectURL(alarmWorkerUrl)}catch(e){}alarmWorkerUrl='';}
+    }
+    function setAlarm(on){
+      const next=!!on;
+      if(next===alarmOn){
+        if(next)startAlarmTicker();
+        updateAlarmBtn();
+        return alarmOn;
+      }
+      alarmOn=next;
       lsSet('astraalarm',alarmOn?'1':'0');
       updateAlarmBtn();
-      if(!alarmOn)ttsStop();
-      if(alarmOn){ttsSpoken.clear();ttsArmed.clear();ttsTenArmed.clear();if(window.speechSynthesis){syncVoices();window.speechSynthesis.speak(new SpeechSynthesisUtterance(''))}}
+      if(!alarmOn){ttsStop();stopAlarmTicker();}
+      else{
+        ttsSpoken.clear();ttsArmed.clear();ttsTenArmed.clear();
+        startAlarmTicker();
+        primeAlarmAudio();
+        primeSpeech();
+        ttsCheck();
+      }
+      return alarmOn;
     }
+    function toggleAlarm(){setAlarm(!alarmOn);}
     function updateAlarmBtn(){
       const b=$('alarmBtn');
-      b.classList.toggle('on',alarmOn);
-      const icon = alarmOn
-        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>'
-        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>';
-      b.innerHTML=icon;
+      if(b){
+        b.classList.toggle('on',alarmOn);
+        const icon = alarmOn
+          ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>'
+          : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>';
+        b.innerHTML=icon;
+      }
       if(window.ASTRA_TOOLS&&window.ASTRA_TOOLS.onAlarmChange)window.ASTRA_TOOLS.onAlarmChange(alarmOn);
     }
     let ttsVoices=[];
@@ -161,17 +302,22 @@ function langNext(){
     function ttsVoiceName(){return lsGet('astraVoice_'+lang)||EDGE_VOICE[lang]||EDGE_VOICE.en}
     function ttsApiBase(){const b=(window.ASTRA_TOOLS&&window.ASTRA_TOOLS.apiBase)||'/api';return String(b).replace(/\/+$/,'')}
     function speakBuiltin(text,enText){
+      /* Always ring the audio chime so the alert is audible even when the
+         browser suppresses speech synthesis in a background tab. */
+      playAlarmChime();
       if(!window.speechSynthesis)return;
+      const synth=window.speechSynthesis;
+      try{if(synth.paused)synth.resume()}catch(e){}
       const v=ttsVoice();
       const u=new SpeechSynthesisUtterance(v?text:(enText||text));
       if(v){u.voice=v;u.lang=v.lang}else{u.lang='en-US'}
-      u.rate=1;u.pitch=1;
-      window.speechSynthesis.speak(u);
+      u.rate=1;u.pitch=1;u.volume=alarmVolume;
+      synth.speak(u);
     }
     function ttsStop(){if(window.speechSynthesis)window.speechSynthesis.cancel()}
     function speak(text,enText){speakBuiltin(text,enText)}
     function ttsCheck(){
-      if(!alarmOn||!window.speechSynthesis)return;
+      if(!alarmOn)return;
       const n=now();
       for(const b of BOSSES){
         const tm=timers[b.id];
@@ -1492,12 +1638,15 @@ function fitRelic(){
       setLang:function(l){if(['en','ja','ko','zh'].indexOf(l)<0)l='en';if(l===lang)return;lang=l;lsSet('astralang',l);applyLang();loadPrices(true);rAll();},
       getLang:function(){return lang},
       toggleAlarm:toggleAlarm,
+      setAlarm:setAlarm,
       alarmOn:function(){return alarmOn}
     };
 
     try{
       lang=lsGet('astralang')||'en';
-      alarmOn=lsGet('astraalarm')==='1';
+      /* The boss voice alarm is ON by default; only an explicit off choice
+         ('0') disables it until the next fresh login resets it. */
+      alarmOn=lsGet('astraalarm')!=='0';
       applyLang();
       updateAlarmBtn();
       listenData();
@@ -1507,13 +1656,34 @@ function fitRelic(){
       readCache();
       rRelic();
       loadPrices();
-      setInterval(ttsCheck,3000);
+      if(alarmOn){
+        startAlarmTicker();
+        primeAlarmAudio();
+        primeSpeech();
+      }
       setInterval(softTick,30000);
       const onNavResize=debounceNav(positionNavIndicator,150);
       window.addEventListener('resize',onNavResize);
       document.addEventListener('visibilitychange',()=>{
-        document.querySelector('.bg-canvas').classList.toggle('bg-still',document.hidden);
+        const bg=document.querySelector('.bg-canvas');
+        if(bg)bg.classList.toggle('bg-still',document.hidden);
+        if(!document.hidden){ttsCheck();nudgeAlarmSpeech();}
       });
+      window.addEventListener('pageshow',()=>{if(alarmOn)ttsCheck();});
+      window.addEventListener('focus',()=>{if(alarmOn)ttsCheck();});
+      /* If the alarm was restored from storage, unlock the chime and speech
+         on the first user gesture so later background alerts can play. */
+      let alarmGesturePrimed=false;
+      function primeAlarmOnGesture(){
+        if(alarmGesturePrimed||!alarmOn)return;
+        alarmGesturePrimed=true;
+        document.removeEventListener('pointerdown',primeAlarmOnGesture);
+        document.removeEventListener('keydown',primeAlarmOnGesture);
+        primeAlarmAudio();
+        primeSpeech();
+      }
+      document.addEventListener('pointerdown',primeAlarmOnGesture,{passive:true});
+      document.addEventListener('keydown',primeAlarmOnGesture);
       requestAnimationFrame(()=>requestAnimationFrame(positionNavIndicator));
       if(document.fonts&&document.fonts.ready){document.fonts.ready.then(()=>requestAnimationFrame(positionNavIndicator));}
     }catch(e){$('exportInfo').querySelector('span').textContent='Init error: '+e.message}

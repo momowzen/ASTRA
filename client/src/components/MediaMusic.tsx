@@ -142,6 +142,7 @@ function randomCoverNumber(exclude?: number): number {
    "100%" actually plays at 200% loudness. A limiter after the gain tames the
    peaks that the extra headroom would otherwise clip. */
 const MUSIC_BOOST = 2;
+const DEFAULT_MUSIC_VOLUME = 1;
 
 interface MediaMusicProps {
   active?: boolean;
@@ -170,9 +171,9 @@ export default function MediaMusic({
     try {
       const raw = localStorage.getItem('astra.music.volume');
       const saved = raw === null ? NaN : Number(raw);
-      return Number.isFinite(saved) && saved >= 0 && saved <= 1 ? saved : 0.78;
+      return Number.isFinite(saved) && saved >= 0 && saved <= 1 ? saved : DEFAULT_MUSIC_VOLUME;
     } catch {
-      return 0.78;
+      return DEFAULT_MUSIC_VOLUME;
     }
   });
   const [muted, setMuted] = useState(false);

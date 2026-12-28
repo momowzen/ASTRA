@@ -22,12 +22,14 @@ interface Toast {
 }
 
 /* A fresh login always lands on the default section (Profile for members,
-   Overview for admins). The remembered section exists only to survive a
-   page refresh of an already-authenticated session, so it is wiped exactly
-   when login succeeds: page loads never run this path, refreshes never do
-   either. Anything else (session expiry, restarting the browser) also
-   goes through login and therefore lands on the default again. */
-function forgetRememberedView(session: Session): void {
+   Overview for admins), starts the boss voice alarm ON by default, and resets
+   the music player to full volume. The remembered section, the alarm's off
+   switch, and custom music volume exist only to survive a page refresh of an
+   already-authenticated session, so they are wiped exactly when login
+   succeeds: page loads never run this path, refreshes never do either.
+   Anything else (session expiry, restarting the browser) also goes through
+   login and therefore lands on the defaults again. */
+function resetSessionDefaults(session: Session): void {
   try {
     /* Only the identity that just signed in is reset - an admin login on a
        shared browser must not wipe a member's remembered section, and vice
@@ -37,8 +39,10 @@ function forgetRememberedView(session: Session): void {
     } else {
       localStorage.removeItem(`astra.member.view.${session.ign.trim().toLowerCase()}`);
     }
+    localStorage.removeItem('astraalarm');
+    localStorage.removeItem('astra.music.volume');
   } catch {
-    // Storage is optional; failing here only affects the landing section.
+    // Storage is optional; failing here only affects the landing section and defaults.
   }
 }
 
@@ -214,7 +218,7 @@ export default function App() {
     body = (
       <Login
         onDone={(s) => {
-          forgetRememberedView(s);
+          resetSessionDefaults(s);
           setSession(s);
         }}
       />

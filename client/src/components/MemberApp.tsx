@@ -66,7 +66,19 @@ interface AstraToolsApi {
   setPage: (page: string) => void;
   setLang: (lang: string) => void;
   toggleAlarm: () => void;
+  setAlarm: (on: boolean) => boolean;
   alarmOn: () => boolean;
+}
+
+/* The boss voice alarm starts enabled on a fresh load/login; only an explicit
+   user choice to switch it off is remembered across refreshes. A fresh login
+   clears that key so the alarm defaults to ON again. */
+function alarmDefaultOn(): boolean {
+  try {
+    return localStorage.getItem('astraalarm') !== '0';
+  } catch {
+    return true;
+  }
 }
 
 /**
@@ -387,7 +399,7 @@ export default function MemberApp({
   });
   const [nowPlaying, setNowPlaying] = useState<{ title: string; artist: string; playing: boolean } | null>(null);
   const [toolsOnline, setToolsOnline] = useState(true);
-  const [toolsAlarm, setToolsAlarm] = useState(false);
+  const [toolsAlarm, setToolsAlarm] = useState(alarmDefaultOn);
   const [profileMember, setProfileMember] = useState<RosterMember | null>(null);
   const [avatarOverride, setAvatarOverride] = useState<string | null | undefined>(undefined);
   const heroAvatarInput = useRef<HTMLInputElement>(null);
@@ -544,6 +556,9 @@ export default function MemberApp({
     api.onStatusChange = (on) => setToolsOnline(on);
     api.onAlarmChange = (on) => setToolsAlarm(on);
     api.apiBase = apiBase();
+    /* app.js runs once per document, so a fresh login without a reload must
+       re-sync its in-memory alarm state with the remembered/default setting. */
+    api.setAlarm(alarmDefaultOn());
     setToolsAlarm(!!api.alarmOn());
     api.setLang(mapLang(lang));
     if (viewerTool && toolsView) api.setPage(toolsView);
@@ -995,7 +1010,7 @@ export default function MemberApp({
 
           {/* The tools mini-app stays mounted for the lifetime of the session
               (hidden while another view is open) and boots on first use. */}
-          <ToolsHost visible={viewerTool} onLoad={onToolsLoad} />
+          <ToolsHost visible={viewerTool} eager={toolsAlarm} onLoad={onToolsLoad} />
 
           {toolsView === 'attendance' && (
             <div className="panel-card attendance-board">
