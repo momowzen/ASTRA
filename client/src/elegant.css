@@ -75,6 +75,13 @@
   );
 }
 
+/* base.css re-declares --glass on the member shell with its old green
+   palette; keep the mobile/compact dashboard surface on the Elegant
+   charcoal glass so Basic Information and Equipment match the theme. */
+.shell-member {
+  --glass: linear-gradient(160deg, rgba(31, 31, 37, 0.68), rgba(12, 12, 15, 0.84));
+}
+
 body {
   background: var(--bg);
   color: var(--text);
